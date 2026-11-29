@@ -50,7 +50,8 @@ procédures pas-à-pas quand une action lui revient.
 
 ## Équipe SEO : règles communes
 
-Skill `equipe-seo` (`.claude/skills/equipe-seo/`, 10 départements). Livrables dans
+**Toute question SEO / référencement → lancer d'office le skill `equipe-seo`**, sans
+attendre qu'il soit nommé. Skill `equipe-seo` (`.claude/skills/equipe-seo/`, 10 départements). Livrables dans
 `seo/` (hors liste blanche Pages → jamais publié). Ordre : dép. 1-2-3, puis 4-5-6
 page par page, puis 7-8-9, et le 10 chaque mois.
 

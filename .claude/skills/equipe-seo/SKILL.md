@@ -1,14 +1,12 @@
 ---
 name: equipe-seo
-description: "Équipe SEO en 10 départements (marché, requêtes, concurrents/top 3, pages, titres, maillage, backlinks, fiche Google/avis, GEO/citations IA, suivi). Chaque département a 1 agent, 4 skills, 4 prompts, 1 workflow. À utiliser pour tout travail SEO sur un projet de site : « équipe SEO », « département N », « fiche de contexte », « liste de requêtes », « brief de page », « titres du mois », « plan de maillage », « backlinks », « fiche Google », « avis », « GEO », « point du mois », « quick wins », « verdict à 90 jours ». Prépare, ne publie jamais sans validation."
+description: "À LANCER D'OFFICE, sans attendre qu'on le nomme, dès qu'une question ou demande touche au SEO ou au référencement, sur n'importe quel site ou projet web : référencement naturel ou local, Google, positionnement, classement, mots-clés, requêtes, trafic, Search Console, balises title/meta, contenu à optimiser, maillage, backlinks, netlinking, fiche Google Business, avis Google, GEO / visibilité dans ChatGPT-Perplexity-Aperçus IA, audit SEO, reporting. Équipe en 10 départements (marché, requêtes, concurrents/top 3, pages, titres, maillage, autorité, fiche Google & avis, GEO, suivi), chacun avec 1 agent, 4 skills, 4 prompts, 1 workflow. Prépare, ne publie jamais sans validation."
 ---
 
 # Équipe SEO — 10 départements
 
-Source : guide « L'équipe SEO dans Claude Opus 5.5 : 10 départements, 100 ressources »
-(Notion public, nov. 2026), adapté à Claude Code. Le guide ne donne que le nom et
-le rôle de chaque ressource ; les procédures détaillées ci-dessous en sont une
-mise en œuvre.
+Méthode : 10 départements × (1 agent, 4 skills, 4 prompts, 1 workflow) = 100 ressources,
+de la première requête à la page suivie dans le temps.
 
 **Principe** : l'équipe prépare, l'humain décide. Rien n'est publié, poussé sur la
 branche de production ni envoyé (e-mail, message de contact, réponse à un avis)
