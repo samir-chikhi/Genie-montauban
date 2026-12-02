@@ -287,8 +287,10 @@ function rappelsVeille(opts) {
   try { envoyes = JSON.parse(sbProps().getProperty('RAPPELS_ENVOYES') || '{}'); } catch (e) {}
   var arrivees = [];
   for (var i = 1; i < rows.length; i++) {
-    var row = rows[i];
-    if (String(row[18]) !== 'CONFIRME' || dateISO(row[10]) !== demain) continue;
+   var row = rows[i];
+   if (String(row[18]) !== 'CONFIRME' || dateISO(row[10]) !== demain) continue;
+   // Une ligne en erreur ne doit pas bloquer les autres clients ni le récap admin.
+   try {
     var r = resaDepuisLigne(row);
     var aRegler = r.montant > 0 && r.payState !== 'PAYE';
     arrivees.push('• ' + horaireLisible(r) + ' — ' + r.espace + ' — ' + (r.prenom + ' ' + r.nom).trim() +
@@ -316,6 +318,10 @@ function rappelsVeille(opts) {
     if (opts.simulation) { Logger.log('— SIMULATION, non envoyé à ' + r.email + ' —\n' + corps); continue; }
     if (envoyerEmailSafe(r.email, '⏰ Demain au Génie — ' + r.espace + ', ' + horaireLisible(r), corps,
         { name: CONFIG.NOM_LIEU })) envoyes[r.id] = demain;
+   } catch (eL) {
+    logErreur('rappelsVeille ' + row[0], eL);
+    arrivees.push('• ⚠️ ' + row[0] + ' : rappel client NON envoyé (' + eL.message + ')');
+   }
   }
   if (!opts.simulation) {
     var limite = Utilities.formatDate(new Date(Date.now() - 7 * 86400000), tz, 'yyyy-MM-dd');
@@ -323,7 +329,8 @@ function rappelsVeille(opts) {
     sbProps().setProperty('RAPPELS_ENVOYES', JSON.stringify(envoyes));
   }
   if (!opts.simulation && typeof rappelsAssurance === 'function') rappelsAssurance();
-  var groupe = sbTexteOccupation(demain, rows);
+  var groupe = '';
+  try { groupe = sbTexteOccupation(demain, rows); } catch (eG) { logErreur('rappelsVeille/occupation', eG); }
   var recap = 'Arrivées du ' + formaterDate(demain) + ' (les clients ont reçu leur rappel) :\n\n'
     + (arrivees.join('\n') || '(aucune réservation en ligne)')
     + (groupe ? '\n\n────────\n📲 Pour le groupe WhatsApp des locataires — touchez ce lien depuis '
@@ -331,7 +338,8 @@ function rappelsVeille(opts) {
        + (sbProps().getProperty('WHATSAPP_GROUPE') ? '\n(Groupe des locataires : ' + sbProps().getProperty('WHATSAPP_GROUPE') + ')' : '')
        + '\n\nTexte (à copier si besoin) :\n' + groupe : '');
   if (opts.simulation) Logger.log('— E-MAIL ADMIN (simulation) —\n' + recap);
-  else if (groupe) envoyerEmailSafe(CONFIG.EMAIL_ADMIN,
+  // Envoyé même s'il n'y a qu'une erreur à signaler (avant : seulement si « groupe »).
+  else if (groupe || arrivees.length) envoyerEmailSafe(CONFIG.EMAIL_ADMIN,
       '📅 Demain au Génie : ' + arrivees.length + ' réservation(s)', recap);
   return arrivees.length;
 }
