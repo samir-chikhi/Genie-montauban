@@ -509,7 +509,7 @@ var PLAFOND_REMISE_ACCUEIL_PCT = 30;
 
 // Droits par action : true = tout membre connecté ; 'responsable' = réservé.
 var ACTIONS_ADMIN = {
-  addResa: true, updateResa: true, ADMIN_UPDATE_STATUS: true, ENVOYER_DOCUMENTS: true, CODE_VISITEUR: true,
+  addResa: true, updateResa: true, ADMIN_UPDATE_STATUS: true, ENVOYER_DOCUMENTS: true, RENVOYER_CODES: true, CODE_VISITEUR: true,
   deleteResa: 'responsable', saveConfig: 'responsable', INVITER_MEMBRES: 'responsable',
   EQUIPE_LISTE: 'responsable', EQUIPE_AJOUTER: 'responsable',
   EQUIPE_NOUVEAU_CODE: 'responsable', EQUIPE_RETIRER: 'responsable', JOURNAL: 'responsable'
@@ -546,6 +546,7 @@ function routeAdmin(data) {
     case 'ADMIN_UPDATE_STATUS': res = adminUpdateStatus(data);
       journaliser(qui, 'Statut ' + data.type, data.id, data.statut); break;
     case 'INVITER_MEMBRES': res = adminInviterMembres(data); break;
+    case 'RENVOYER_CODES': res = adminRenvoyerCodes(data, qui); break;
     case 'ENVOYER_DOCUMENTS': res = adminEnvoyerDocuments(data);
       journaliser(qui, 'Documents envoyés', data.id, ''); break;
     case 'EQUIPE_LISTE': res = adminEquipeListe(); break;
@@ -756,7 +757,7 @@ function doPost(e) {
       case 'saveConfig': return ok(routeAdmin(data));
       case 'ADMIN_LOGIN': return ok(adminLogin(data));
       case 'EQUIPE_LISTE': case 'EQUIPE_AJOUTER': case 'EQUIPE_NOUVEAU_CODE': case 'EQUIPE_RETIRER': case 'JOURNAL': return ok(routeAdmin(data));
-      case 'ADMIN_UPDATE_STATUS': case 'ENVOYER_DOCUMENTS': case 'CODE_VISITEUR': return ok(routeAdmin(data));
+      case 'ADMIN_UPDATE_STATUS': case 'ENVOYER_DOCUMENTS': case 'RENVOYER_CODES': case 'CODE_VISITEUR': return ok(routeAdmin(data));
       case 'INVITER_MEMBRES': return ok(routeAdmin(data));
       default: return ok({ success: false, error: 'Action inconnue: ' + data.action });
     }
@@ -813,7 +814,7 @@ function doGet(e) {
         case 'deleteResa': return ok(routeAdmin(data));
         case 'ADMIN_LOGIN': return ok(adminLogin(data));
         case 'EQUIPE_LISTE': case 'EQUIPE_AJOUTER': case 'EQUIPE_NOUVEAU_CODE': case 'EQUIPE_RETIRER': case 'JOURNAL': return ok(routeAdmin(data));
-        case 'ADMIN_UPDATE_STATUS': case 'ENVOYER_DOCUMENTS': case 'CODE_VISITEUR': return ok(routeAdmin(data));
+        case 'ADMIN_UPDATE_STATUS': case 'ENVOYER_DOCUMENTS': case 'RENVOYER_CODES': case 'CODE_VISITEUR': return ok(routeAdmin(data));
         case 'INVITER_MEMBRES': return ok(routeAdmin(data));
         case 'saveConfig': return ok(routeAdmin(data));
         case 'GET_RESERVATIONS_CLIENT': return ok(getReservationsClient(data));
@@ -2619,6 +2620,43 @@ function envoyerDocumentsReservation(sheet, ligne, opts) {
 }
 
 // Admin — bouton « Documents » : (r)envoie facture + convention au client.
+// Renvoie au client UNIQUEMENT ses codes d'accès (ni facture ni lien de paiement).
+// Réservations confirmées et pas encore terminées. Le code personnel existant
+// est réutilisé : le renvoi n'en crée pas un second.
+function adminRenvoyerCodes(data, qui) {
+  try {
+    const rows = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName('Reservations').getDataRange().getValues();
+    const row = rows.slice(1).filter(function(r) { return String(r[0]) === String(data.id); })[0];
+    if (!row) return { success: false, error: 'ID non trouvé : ' + data.id };
+    if (String(row[18]) !== 'CONFIRME') return { success: false, error: 'La réservation doit être confirmée.' };
+    const email = String(row[3] || '').trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { success: false, error: 'Adresse e-mail du client absente ou invalide.' };
+    const fen = sbFenetre(row);
+    if (!fen || fen[1].getTime() < Date.now()) return { success: false, error: 'Ce créneau est terminé.' };
+
+    var acces = '';
+    if (sbActif()) acces = sbTexteAcces(row);
+    else {
+      const p = PropertiesService.getScriptProperties();
+      const rue = p.getProperty('ESCALE_CODE_PORTE_RUE'), inte = p.getProperty('ESCALE_CODE_PORTE_INT');
+      if (rue && inte) acces = '\n🔑 ACCÈS :\n   – Porte de rue     : ' + rue + '\n   – Porte intérieure : ' + inte + '\n';
+    }
+    if (!acces) return { success: false, error: 'Code indisponible (boîtier SwitchBot hors ligne ?). Rien n\'a été envoyé.' };
+
+    const date = formaterDate(dateISO(row[10]));
+    const envoye = envoyerEmailSafe(email, '🔑 Vos codes d\'accès au Génie — ' + date,
+      'Bonjour ' + (row[1] || row[2] || '') + ',\n\nVoici à nouveau vos accès pour votre réservation du ' + date
+      + ' (' + row[7] + ').\n' + acces + '\nUne question : ' + CONFIG.TEL + '\n\n' + CONFIG.NOM_LIEU + ' · ' + CONFIG.ADRESSE,
+      { name: CONFIG.NOM_LIEU });
+    if (!envoye) return { success: false, error: 'E-mail non parti. Réessayez plus tard.' };
+    journaliser(qui, 'Codes renvoyés', data.id, email);
+    return { success: true, ok: true };
+  } catch (err) {
+    logErreur('adminRenvoyerCodes', err);
+    return { success: false, error: 'ERREUR_SERVEUR', message: err.message };
+  }
+}
+
 function adminEnvoyerDocuments(data) {
   try {
     const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName('Reservations');
