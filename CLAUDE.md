@@ -25,6 +25,8 @@ procédures pas-à-pas quand une action lui revient.
   l'éditeur Apps Script et créé une **nouvelle version** du déploiement
   (Déployer → Gérer les déploiements → ✏️ → Nouvelle version). URL `/exec`
   stable, ne pas en créer une nouvelle.
+  Éditeur du projet : https://script.google.com/home/projects/1hp94h-HUso8eLuValPLHS993co3UO-GzzskUqu44yuE1ayO05Ta2i2Jo/edit
+  (`apps-script-switchbot.gs` y est le fichier **switchbot**).
 
 ## Points fragiles
 
