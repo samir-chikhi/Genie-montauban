@@ -88,6 +88,6 @@ Wifi fibre
 Les impressions sont possibles, payantes, quand l'équipe d'accueil est présente.  
 **Besoin d'entrer tôt, tard ou le dimanche ?** Badge d'accès 24/7 : +5 €/mois, caution 50 €. [Nous en parler](reservation.html).  
 **Annulation** gratuite jusqu'à 48 h avant → avoir valable un an.  
-**Vous êtes 3 ou plus ?** [Réservez plutôt une salle de réunion](espaces.html#reunion).
+**Vous êtes 3 ou plus ?** [Réservez plutôt une salle de réunion](salles.html). Vous venez tous les jours ? Un [bureau privé à louer](bureau-prive.html) peut revenir moins cher.
 
 [→ Réserver ma place à L'Escale](#offre)

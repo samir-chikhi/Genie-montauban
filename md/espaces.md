@@ -16,7 +16,7 @@ Travailler ici
 
 # Quatorze espaces. *Et une bonne raison de les louer.*
 
-Salles de réunion, bureaux nomades, coworking et bureaux privatifs en bail. Badge 24 h/24 en option pour les locataires, fibre, imprimante, café, terrasse sur le rooftop, accessibilité PMR complète. À 200 m de la gare — on peut venir en train depuis Toulouse ou Bordeaux.
+[Salles de réunion](salles.html), bureaux nomades, coworking et [bureaux privatifs](bureau-prive.html) en bail. Badge 24 h/24 en option pour les locataires, fibre, imprimante, café, terrasse sur le rooftop, accessibilité PMR complète. À 200 m de la gare — on peut venir en train depuis Toulouse ou Bordeaux.
 
 **Et surtout :** ce que vous payez ici finance les ateliers gratuits, l'accompagnement des porteurs de projet et la gratuité des salles pour les associations du quartier. Louer un bureau au Génie, c'est déjà participer.
 
@@ -122,7 +122,7 @@ Tarif plein. Adhérent dès 15 €/h · Locataire dès 10 €/h · Assos de Vill
 
 1 espace · 28 m² partagés
 
-Un poste en espace ouvert, imprimante partagée et café inclus. Pour une venue ponctuelle — à l'heure, en demi-journée ou à la journée — c'est [L'Escale du Génie](coworking-nomade.html) (dès 4 €/h, paiement en ligne). Ci-dessous, les forfaits semaine et mois pour les habitué·es.
+Un poste en espace ouvert, imprimante partagée et café inclus. Pour une venue ponctuelle — à l'heure, en demi-journée ou à la journée — c'est L'Escale du Génie, notre [coworking à Montauban](coworking-nomade.html) à l'heure (dès 4 €/h, paiement en ligne). Ci-dessous, les forfaits semaine et mois pour les habitué·es.
 
 Coworking · 28 m²
 

@@ -109,6 +109,40 @@ Tarif locataire et grille complète : [tous les tarifs](tarifs.html)
 
 [Réserver maintenant](reservation.html)
 
+## Questions fréquentes
+
+Combien coûte une salle de réunion à Montauban ?
+
+Au Génie, de 20 €/h (salle de 4 personnes) à 45 €/h (salle de 40 personnes), toutes taxes comprises. Comptez 60 à 150 € la demi-journée et 100 à 250 € la journée. Les adhérents paient de 15 à 30 €/h. [Voir tous les tarifs](tarifs.html).
+
+Quel équipement dans les salles ?
+
+Vidéoprojecteur et sono dans la grande salle Antoine Bourdelle (40 personnes), écran TV et paperboard dans la salle Olympe de Gouges, paperboard dans la salle Célestin Freinet. Connexion fibre dans tout le lieu.
+
+Comment réserver ?
+
+En ligne : vous choisissez la salle et le créneau, vous recevez un accusé de réception, et nous confirmons sous 24 h par e-mail avec les modalités de paiement. [Réserver une salle](reservation.html).
+
+Pouvez-vous facturer ma structure ou faire un devis pour un OPCO ?
+
+Oui. Pour une série de dates, une formation sur plusieurs jours, une facture au nom de votre structure ou un devis pour votre OPCO, [demandez un devis](#devis) : réponse sous 48 h.
+
+Et si je dois annuler ?
+
+Plus de 7 jours avant : remboursement intégral. Entre 3 et 7 jours : remboursement à 50 %. Moins de 72 h avant : pas de remboursement, sauf force majeure justifiée (remboursement ou report sans frais). Détail dans les [conditions générales](cgv.html).
+
+Les salles sont-elles accessibles en fauteuil roulant ?
+
+Oui. La salle Maria Montessori est de plain-pied, avec une entrée dédiée, et le lieu est accessible aux personnes à mobilité réduite.
+
+Comment venir ?
+
+12 rue du Génie, 82000 Montauban, à 200 m à pied de la gare SNCF ; Toulouse est à environ 30 minutes en train. Stationnement en voirie à proximité. Ouvert du lundi au vendredi de 8 h à 19 h, le samedi sur réservation.
+
+Les associations paient-elles ?
+
+Les associations du quartier Villebourbon et les syndicats de salariés ont les salles gratuitement ; les autres bénéficient du tarif adhérent. [Comment faire](associations.html).
+
 Sur devis
 
 ## Événement, formation sur plusieurs jours, entreprise ?

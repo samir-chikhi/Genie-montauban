@@ -44,7 +44,7 @@ Prix solidaire
 
 3 mois
 
-Un poste de travail, 3 modules de l'Académie offerts, une salle par mois pour confronter votre offre au public.
+Un poste de travail, 3 modules de l'Académie offerts, une [salle de réunion](salles.html) par mois pour confronter votre offre au public.
 
 Prix solidaire
 
@@ -60,7 +60,7 @@ Tarif adhérent
 
 ensuite
 
-Domiciliation, premier bail si vous restez, parrainage par un entrepreneur du lieu.
+Domiciliation, premier bail si vous restez, parrainage par un entrepreneur du [tiers-lieu](le-projet.html).
 
 ## Pour qui en priorité
 

@@ -484,6 +484,6 @@ Réclamations : [contact@genie-montauban.fr](mailto:contact@genie-montauban.fr) 
 
 ### ♿ Accueil des personnes en situation de handicap
 
-Le tiers-lieu Génie, 12 rue du Génie à Montauban, est accessible aux personnes à mobilité réduite ; la salle Maria Montessori est spécifiquement équipée PMR (4 personnes). Pour connaître l'accessibilité des sanitaires ou tout besoin d'adaptation (auditif, visuel, cognitif ou autre), contactez le référent handicap avant votre inscription : Samir CHIKHI ([contact@musiva.fr](mailto:contact@musiva.fr)) — nous étudions ensemble les adaptations possibles.
+Le [tiers-lieu Génie](le-projet.html), 12 rue du Génie à Montauban, est accessible aux personnes à mobilité réduite ; la [salle de formation](salles.html) Maria Montessori est spécifiquement équipée PMR (4 personnes). Pour connaître l'accessibilité des sanitaires ou tout besoin d'adaptation (auditif, visuel, cognitif ou autre), contactez le référent handicap avant votre inscription : Samir CHIKHI ([contact@musiva.fr](mailto:contact@musiva.fr)) — nous étudions ensemble les adaptations possibles.
 
 Catalogue mis à jour le 23 septembre 2026.

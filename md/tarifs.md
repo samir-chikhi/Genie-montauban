@@ -43,6 +43,8 @@ Non-adhérent · tarif standard
 
 🏛️ Salles de réunion
 
+Photos, jauges et équipements : [nos salles de réunion à Montauban](salles.html).
+
 | Salle / Capacité | Durée | Tarif plein | Adhérent ~−20% | Locataire −50% | Asso Villebourbon |
 | --- | --- | --- | --- | --- | --- |
 | Antoine Bourdelle (0-02)Grande salle · 40 pers. | À l'heure | 45 € | 30 € | 20 € | Gratuit\* |
