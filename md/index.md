@@ -520,6 +520,8 @@ Ils sont venus
 
 [Donner mon avis](https://g.page/r/CcmvPTVsp0TWEBM/review)
 
+[Voir tous les avis sur Google](https://www.google.com/maps/search/?api=1&query=G%C3%A9nie+Montauban&query_place_id=ChIJ11J1lYQNrBIRya89NWynRNY)
+
 Agenda
 
 ## Les rendez-vous qui reviennent
