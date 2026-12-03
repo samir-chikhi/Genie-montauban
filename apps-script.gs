@@ -1689,6 +1689,18 @@ function getAvis() {
     var enCache = cache.get('avis_publics');
     if (enCache) return JSON.parse(enCache);
 
+    // Avis Google (synchroniserAvisGoogle, chaque nuit) en priorité ; sinon
+    // repli sur les témoignages approuvés de l'onglet Avis_Qualite.
+    var google = PropertiesService.getScriptProperties().getProperty('AVIS_GOOGLE_JSON');
+    if (google) {
+      var listeGoogle = JSON.parse(google);
+      if (listeGoogle.length) {
+        var repGoogle = { success: true, source: 'google', avis: listeGoogle };
+        cache.put('avis_publics', JSON.stringify(repGoogle), 300);
+        return repGoogle;
+      }
+    }
+
     var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
     var sheet = ss.getSheetByName('Avis_Qualite');
     if (!sheet) return { success: true, avis: [] };
@@ -1732,6 +1744,99 @@ function getAvis() {
   } catch (err) {
     logErreur('getAvis', err);
     return { success: false, error: 'ERREUR_SERVEUR' };
+  }
+}
+
+// ============================================================
+// AVIS GOOGLE — API Google Business Profile (accès accordé le 03/12/2026,
+// projet Cloud 1039300190388, quota 300 req/min)
+// ============================================================
+// Prérequis (une fois) :
+//  1. Paramètres du projet Apps Script → Projet Google Cloud → n° 1039300190388.
+//  2. Dans ce projet Cloud, APIs activées : My Business Account Management,
+//     My Business Business Information, Google My Business API (avis, v4).
+//  3. appsscript.json : ajouter "https://www.googleapis.com/auth/business.manage"
+//     à oauthScopes (avec les scopes déjà utilisés).
+//  4. Lancer installerAvisGoogle() une fois depuis l'éditeur (autorisation).
+// Ne publie que les avis 4-5 étoiles avec un texte, prénom seul. Les avis
+// sont publics sur Google : aucune donnée privée n'est exposée.
+var GBP_NOTES = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
+
+function installerAvisGoogle() {
+  ScriptApp.getProjectTriggers().forEach(function(t) {
+    if (t.getHandlerFunction() === 'synchroniserAvisGoogle') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('synchroniserAvisGoogle').timeBased().everyDays(1).atHour(6).create();
+  synchroniserAvisGoogle();
+  Logger.log('OK — avis Google relus chaque jour vers 6h.');
+}
+
+function gbpGet_(url) {
+  var r = UrlFetchApp.fetch(url, {
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+    muteHttpExceptions: true
+  });
+  if (r.getResponseCode() !== 200) {
+    throw new Error('API Business Profile ' + r.getResponseCode() + ' : ' + r.getContentText().slice(0, 300));
+  }
+  return JSON.parse(r.getContentText());
+}
+
+// Trouve « accounts/X/locations/Y » une fois, puis le garde en propriété.
+function gbpEmplacement_() {
+  var props = PropertiesService.getScriptProperties();
+  var connu = props.getProperty('GBP_LOCATION');
+  if (connu) return connu;
+  var comptes = gbpGet_('https://mybusinessaccountmanagement.googleapis.com/v1/accounts').accounts || [];
+  for (var i = 0; i < comptes.length; i++) {
+    var lieux = gbpGet_('https://mybusinessbusinessinformation.googleapis.com/v1/' + comptes[i].name +
+                        '/locations?readMask=name,title&pageSize=100').locations || [];
+    for (var j = 0; j < lieux.length; j++) {
+      if (/g[ée]nie/i.test(lieux[j].title || '')) {
+        var chemin = comptes[i].name + '/' + lieux[j].name;   // accounts/X/locations/Y
+        props.setProperty('GBP_LOCATION', chemin);
+        Logger.log('Fiche trouvée : ' + lieux[j].title + ' → ' + chemin);
+        return chemin;
+      }
+    }
+  }
+  throw new Error('Aucune fiche « Génie » trouvée pour ce compte Google.');
+}
+
+// Google ajoute « (Translated by Google) … » ou « (Original) » : on garde l'original.
+function texteAvisOriginal_(t) {
+  t = String(t || '');
+  var o = t.indexOf('(Original)');
+  if (o !== -1) return t.slice(o + 10).trim();
+  return t.split(/\n\n\((Translated by Google|Traduit par Google)\)/)[0].trim();
+}
+
+function synchroniserAvisGoogle() {
+  try {
+    var data = gbpGet_('https://mybusiness.googleapis.com/v4/' + gbpEmplacement_() +
+                       '/reviews?pageSize=50&orderBy=updateTime%20desc');
+    var avis = (data.reviews || []).map(function(r) {
+      var nom = String((r.reviewer && r.reviewer.displayName) || '').trim().split(/\s+/)[0] || 'Anonyme';
+      return {
+        prenom: nom.charAt(0).toUpperCase() + nom.slice(1),
+        note: GBP_NOTES[r.starRating] || 0,
+        services: 'Avis Google',
+        temoignage: texteAvisOriginal_(r.comment),
+        date: r.createTime || ''
+      };
+    }).filter(function(a) { return a.note >= 4 && a.temoignage.length > 12; });
+    // Du plus ancien au plus récent : l'accueil affiche les 3 derniers.
+    avis.sort(function(a, b) { return a.date < b.date ? -1 : 1; });
+    avis = avis.slice(-10).map(function(a) {
+      if (a.temoignage.length > 600) a.temoignage = a.temoignage.slice(0, 597) + '…';
+      delete a.date;
+      return a;
+    });
+    PropertiesService.getScriptProperties().setProperty('AVIS_GOOGLE_JSON', JSON.stringify(avis));
+    CacheService.getScriptCache().remove('avis_publics');
+    Logger.log('Avis Google : ' + avis.length + ' avis publiables (sur ' + (data.reviews || []).length + ').');
+  } catch (err) {
+    logErreur('synchroniserAvisGoogle', err);   // on garde les derniers avis connus
   }
 }
 
