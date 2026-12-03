@@ -83,7 +83,7 @@ const TARIFS = {
   montessori : { type:'salle',  capacite:1,  plein:{heure:20,demi:60,journee:100},  adherent:{heure:15,demi:45,journee:80},  locataire:{heure:10,demi:30,journee:70},  asso:{heure:0,demi:0,journee:0} },
   lavoisier  : { type:'salle',  capacite:1,  plein:{heure:30,demi:100,journee:180}, adherent:{heure:20,demi:60,journee:100}, locataire:{heure:15,demi:45,journee:80},  asso:{heure:0,demi:0,journee:0} },
   aristote   : { type:'nomade', capacite:1,  plein:{demi:18,journee:33,semaine:130,mois:280}, adherent:{demi:12,journee:22,semaine:90,mois:200}, locataire:{demi:12,journee:22,semaine:90,mois:200}, asso:{demi:0,journee:0,semaine:0,mois:0} },
-  rousseau   : { type:'nomade', capacite:20, plein:{demi:15,journee:26,semaine:90,mois:250},  adherent:{demi:10,journee:17,semaine:60,mois:180}, locataire:{demi:10,journee:17,semaine:60,mois:180}, asso:{demi:0,journee:0,semaine:0,mois:0} },
+  rousseau   : { type:'nomade', capacite:6,  plein:{demi:15,journee:26,semaine:90,mois:250},  adherent:{demi:10,journee:17,semaine:60,mois:180}, locataire:{demi:10,journee:17,semaine:60,mois:180}, asso:{demi:0,journee:0,semaine:0,mois:0} },
   michel     : { type:'salle',  capacite:1,  plein:{heure:30,demi:100,journee:180}, adherent:{heure:20,demi:60,journee:100}, locataire:{heure:15,demi:45,journee:80},  asso:{heure:0,demi:0,journee:0} },
 };
 
@@ -1180,10 +1180,22 @@ function dateISO(v) {
   return String(v || '').split('T')[0].trim();
 }
 
-// Nombre de réservations actives qui chevauchent [debMin, finMin[
-// sur le même espace et la même date (Sheets + Google Calendar — ajout du 15/09)
+// Nombre de places occupées au plus fort du créneau [debMin, finMin[ sur le même
+// espace et la même date (Sheets + Google Calendar — ajout du 15/09)
 function compterChevauchements(rows, cle, dateStr, debMin, finMin, emailExclu) {
-  return listerChevauchements(rows, cle, dateStr, debMin, finMin, { email: emailExclu }).length;
+  return listerChevauchements(rows, cle, dateStr, debMin, finMin, { email: emailExclu }).places;
+}
+
+// Maximum de personnes présentes EN MÊME TEMPS : deux réservations qui se
+// suivent (matin puis après-midi) n'occupent pas deux places à la fois.
+function picOccupation(plages, debMin) {
+  var pic = 0;
+  plages.forEach(function(p) {
+    var t = Math.max(p.d, debMin);
+    var n = plages.reduce(function(s, q) { return q.d <= t && t < q.f ? s + q.n : s; }, 0);
+    if (n > pic) pic = n;
+  });
+  return pic;
 }
 
 // Plage [début, fin[ d'une réservation, en minutes depuis minuit. Une location
@@ -1204,7 +1216,7 @@ function plageLigne(typeDuree, heureDebut, heureFin) {
 //   site, la réservation en cours de modification dans l'admin).
 function listerChevauchements(rows, cle, dateStr, debMin, finMin, exclu) {
   var pris = [];
-  var n = 0;
+  var plages = [];
   exclu = exclu || {};
 
   // ── 1. Compter les réservations Sheets (statut actif) ──
@@ -1218,6 +1230,7 @@ function listerChevauchements(rows, cle, dateStr, debMin, finMin, exclu) {
     var pl = plageLigne(rows[i][11], rows[i][13], rows[i][14]);
     var d = pl[0], f = pl[1];
     if (debMin < f && finMin > d) {
+      plages.push({ d: d, f: f, n: Math.max(1, parseInt(rows[i][19], 10) || 1) });
       pris.push(String((rows[i][1] || '') + ' ' + (rows[i][2] || rows[i][3] || '')).trim() +
         ' (' + rows[i][0] + ', ' + pad(Math.floor(d / 60)) + ':' + pad(d % 60) + '→' +
         pad(Math.floor(f / 60) % 24) + ':' + pad(f % 60) + ')');
@@ -1249,13 +1262,17 @@ function listerChevauchements(rows, cle, dateStr, debMin, finMin, exclu) {
         var evFinMin = evEnd.getHours() * 60 + evEnd.getMinutes();
 
         if (ev.isAllDayEvent && ev.isAllDayEvent()) { evDebMin = 0; evFinMin = 1440; }
-        if (debMin < evFinMin && finMin > evDebMin) pris.push('agenda : « ' + ev.getTitle() + ' »');
+        if (debMin < evFinMin && finMin > evDebMin) {
+          plages.push({ d: evDebMin, f: evFinMin, n: 1 });
+          pris.push('agenda : « ' + ev.getTitle() + ' »');
+        }
       });
     }
   } catch (eCalCheck) {
     Logger.log('⚠️ Vérification Calendar échouée (ignorée) : ' + eCalCheck.message);
   }
 
+  pris.places = picOccupation(plages, debMin);
   return pris;
 }
 
@@ -1271,7 +1288,11 @@ function refusSiCreneauPris(rows, resa) {
   if (!cle || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
   var p = plageLigne(resa.typeDuree, resa.heureDebut, resa.heureFin);
   var pris = listerChevauchements(rows, cle, dateStr, p[0], p[1], { id: resa.id });
-  if (pris.length < TARIFS[cle].capacite) return null;
+  // Salle (capacité 1) : occupée dès qu'il y a une réservation. Espace partagé :
+  // on additionne les personnes, celles de la demande comprises.
+  var capacite = TARIFS[cle].capacite;
+  var demandes = capacite > 1 ? Math.max(1, parseInt(resa.participants, 10) || 1) : 1;
+  if (!pris.places || pris.places + demandes <= capacite) return null;
   return { success: false, code: 'CRENEAU_OCCUPE', conflits: pris,
            error: 'Créneau déjà pris — ' + (resa.nomEspace || resa.espace) + ' le ' +
                   formaterDate(dateStr) + ' : ' + pris.slice(0, 3).join(' ; ') };
@@ -1482,7 +1503,7 @@ function creerReservation(data) {
 // stripeWebhook() repère ensuite cette ligne, la passe en CONFIRME et envoie
 // au client la date, l'heure et les codes. Sans paiement, le créneau est
 // libéré par libererCreneauxExpires().
-const ESCALE_PLACES = 10;
+const ESCALE_PLACES = 6; // = TARIFS.rousseau.capacite (open space L'Escale)
 const ESCALE_PRIX_HEURE = 4, ESCALE_PRIX_DEMI = 9, ESCALE_PRIX_JOUR = 15;
 
 // Horaires d'ouverture (minutes depuis minuit) ; null = fermé

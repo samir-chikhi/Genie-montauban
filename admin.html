@@ -849,7 +849,7 @@ const ESPACES_DEF = {
   // ponctuelle faite manuellement par l'admin ; en usage normal, orienter
   // l'utilisateur vers L'Escale plutôt que de réserver ici. Semaine/mois
   // inchangés (corrects, hors périmètre L'Escale).
-  rousseau  : { nom:'Jean-Jacques Rousseau', ref:'1-10',  type:'nomade',  capacite:20,  icon:'💻', sous_type:'coworking',
+  rousseau  : { nom:'Jean-Jacques Rousseau', ref:'1-10',  type:'nomade',  capacite:6,   icon:'💻', sous_type:'coworking', partage:true,
     tarifs_nomade:{ demi:9, journee:15, semaine:60, mois:180 } },
   aristote  : { nom:'Aristote',              ref:'—',     type:'nomade',  capacite:7,   icon:'🚪', sous_type:'prive', nonLouable:true, // local photocopieuse : ne se loue pas (gardé pour les anciennes résas)
     tarifs_nomade:{ demi:12, journee:22, semaine:90, mois:200 } },
@@ -2047,8 +2047,20 @@ function showDetail(id) {
     return min1 < fin2 && fin1 > min2;
   });
 
+  // Espace partagé (L'Escale) : conflit seulement si les places sont dépassées.
+  let depasse = conflits.length > 0;
+  if (e && e.partage && r.statut !== 'cancelled') {
+    const mn = h => { const [a,b] = String(h||'00:00').split(':').map(Number); return a*60+(b||0); };
+    const tous = [r, ...conflits].map(x => ({ d: mn(x.heureDebut), f: mn(x.heureFin||'01:00'), n: Number(x.participants)||1 }));
+    const pic = Math.max(...tous.map(p => {
+      const t = Math.max(p.d, mn(r.heureDebut));
+      return t < mn(r.heureFin||'01:00') ? tous.reduce((s,q) => q.d<=t && t<q.f ? s+q.n : s, 0) : 0;
+    }));
+    depasse = pic > e.capacite;
+  }
+
   let conflitHtml = '';
-  if (conflits.length > 0) {
+  if (depasse) {
     conflitHtml = `<div style="background:var(--red-light);border-left:4px solid var(--red);border-radius:8px;padding:16px;margin-bottom:16px">
       <div style="font-weight:700;color:var(--red);margin-bottom:8px">⚠️ CONFLIT DÉTECTÉ</div>
       <div style="font-size:13px;color:var(--red);line-height:1.6">
