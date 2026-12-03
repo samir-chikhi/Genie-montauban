@@ -76,7 +76,7 @@ Votre créneau est mis de côté pendant 30 min, le temps de payer par carte su
 
 ## Disponibilité
 
-L'espace **Jean-Jacques Rousseau** compte **10 places** ouvertes au coworking nomade. Il est rarement complet — la réservation est conseillée mais pas indispensable. Un doute sur un créneau ? Appelez le [06 51 50 97 18](tel:+33651509718).
+L'espace **Jean-Jacques Rousseau** compte **6 places** ouvertes au coworking nomade. Il est rarement complet — la réservation est conseillée mais pas indispensable. Un doute sur un créneau ? Appelez le [06 51 50 97 18](tel:+33651509718).
 
 ## Ce qui est compris
 
