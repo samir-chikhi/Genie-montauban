@@ -840,8 +840,9 @@ function genererLienMembre_(email, type, cle) {
 // POINT D'ENTRÉE POST
 // ============================================================
 function doPost(e) {
+  var data = null;
   try {
-    const data = JSON.parse(e.postData.contents);
+    data = JSON.parse(e.postData.contents);
     // Notification HelloAsso : pas de champ "action", mais un "eventType".
     // HelloAsso ne signe pas ses notifications : on exige un secret partagé
     // dans l'URL de notification, sans quoi n'importe qui pourrait déclarer
@@ -880,6 +881,9 @@ function doPost(e) {
   } catch (err) {
     logErreur('doPost', err);
     return ok({ success: false, error: err.message });
+  } finally {
+    // Webhooks HelloAsso/Stripe et écritures : invalide le cache des lectures.
+    if (!(data && ACTIONS_LECTURE[data.action])) donneesModifiees();
   }
 }
 
@@ -887,12 +891,14 @@ function doPost(e) {
 // POINT D'ENTRÉE GET
 // ============================================================
 function doGet(e) {
+  var ecriture = false;
   try {
     const a = e.parameter.action || '';
     // Liens ACCEPTER / REFUSER des e-mails de demande (apps-script-aiguillage.gs)
-    if (a === 'DECISION' && typeof decisionDemande === 'function') return decisionDemande(e.parameter);
-    if (a === 'RC' && typeof pageRC === 'function') return pageRC(e.parameter);
-    if (a === 'IDV' && typeof pageIdentiteVerifiee === 'function') return pageIdentiteVerifiee(e.parameter);
+    // (ces trois pages écrivent dans le classeur : le cache est invalidé dans le finally)
+    if (a === 'DECISION' && typeof decisionDemande === 'function') { ecriture = true; return decisionDemande(e.parameter); }
+    if (a === 'RC' && typeof pageRC === 'function') { ecriture = true; return pageRC(e.parameter); }
+    if (a === 'IDV' && typeof pageIdentiteVerifiee === 'function') { ecriture = true; return pageIdentiteVerifiee(e.parameter); }
     if (a === 'GET_DISPO')         return ok(getDisponibilites(e.parameter));
     if (a === 'GET_RESERVATIONS')  return ok(getReservations(e.parameter));
     if (a === 'VALIDER_TOKEN')     return ok(validerToken(e.parameter));
@@ -900,14 +906,17 @@ function doGet(e) {
     if (a === 'EQUIPE_NOMS')       return ok(equipeNomsPublic());
     // ── Lectures admin : session vérifiée côté serveur ──
     if (a === 'getAll' || a === 'ADMIN_GET_ALL')
-      return ok(requireAdmin(e.parameter) || adminGetAll());
+      return ok(requireAdmin(e.parameter) || adminGetAll(e.parameter));
     if (a === 'getCalendar')
       return ok(requireAdmin(e.parameter) || getCalendarEvents(e.parameter));
-    if (a === 'syncFromCal')
+    if (a === 'syncFromCal') {
+      ecriture = true;
       return ok(requireAdmin(e.parameter) || syncFromCal(e.parameter));
+    }
 
     if (e.parameter.payload) {
       var data = JSON.parse(e.parameter.payload);
+      ecriture = !ACTIONS_LECTURE[data.action];
       switch (data.action) {
         case 'RESERVER':            return ok(creerReservation(data));
         case 'RELANCER_PAIEMENT':   return ok(relancerPaiement(data));
@@ -934,6 +943,10 @@ function doGet(e) {
   } catch (err) {
     logErreur('doGet', err);
     return ok({ success: false, error: err.message });
+  } finally {
+    // Après l'écriture (le return est déjà évalué) : l'admin et les
+    // disponibilités ne resservent pas une version périmée.
+    if (ecriture) donneesModifiees();
   }
 }
 
@@ -941,6 +954,77 @@ function ok(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
 }
+
+// ============================================================
+// CACHE DES LECTURES (admin + disponibilités)
+// ============================================================
+// Lire tout l'onglet Reservations coûte 1 à 3 s à chaque appel. Le résultat
+// est gardé en cache (CacheService) sous une clé qui contient un numéro de
+// version des données : toute écriture passée par l'API ou par un
+// déclencheur appelle donneesModifiees(), ce qui change la version et rend
+// l'ancien cache inutilisable. Une modification faite à la main dans le
+// classeur est vue au plus tard après CACHE_LECTURES_S secondes (ou tout de
+// suite avec le bouton « Actualiser » de l'admin).
+// Aucun risque de double réservation : creerReservation() relit toujours
+// le classeur avant d'accepter un créneau.
+var CACHE_LECTURES_S = 300;
+var CACHE_MORCEAU = 90000;   // un élément de cache est limité à 100 Ko
+
+function versionDonnees_() {
+  return CacheService.getScriptCache().get('DATA_V') || '0';
+}
+
+function donneesModifiees() {
+  try { CacheService.getScriptCache().put('DATA_V', Date.now().toString(36) + Math.random().toString(36).slice(2, 6), 21600); } catch (e) {}
+}
+
+// Le JSON est compressé puis découpé en morceaux de 90 Ko.
+function ecrireCache_(cle, obj) {
+  try {
+    var b64 = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(JSON.stringify(obj))).getBytes());
+    var morceaux = {};
+    var n = Math.ceil(b64.length / CACHE_MORCEAU);
+    for (var i = 0; i < n; i++) morceaux[cle + '#' + i] = b64.substr(i * CACHE_MORCEAU, CACHE_MORCEAU);
+    morceaux[cle] = String(n);
+    CacheService.getScriptCache().putAll(morceaux, CACHE_LECTURES_S);
+  } catch (e) { Logger.log('Cache non écrit (' + cle + ') : ' + e.message); }
+}
+
+function lireCache_(cle) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var n = parseInt(cache.get(cle), 10);
+    if (!n) return null;
+    var cles = [];
+    for (var i = 0; i < n; i++) cles.push(cle + '#' + i);
+    var morceaux = cache.getAll(cles);
+    var b64 = '';
+    for (var j = 0; j < n; j++) {
+      if (!morceaux[cles[j]]) return null;
+      b64 += morceaux[cles[j]];
+    }
+    var blob = Utilities.newBlob(Utilities.base64Decode(b64), 'application/x-gzip');
+    return JSON.parse(Utilities.ungzip(blob).getDataAsString());
+  } catch (e) { return null; }
+}
+
+// Renvoie la valeur en cache pour (nom, version courante), sinon la calcule.
+// Un résultat { success: false } n'est jamais mis en cache.
+function enCache_(nom, calculer) {
+  var cle = nom + '@' + versionDonnees_();
+  var valeur = lireCache_(cle);
+  if (valeur) return valeur;
+  valeur = calculer();
+  if (valeur && valeur.success !== false) ecrireCache_(cle, valeur);
+  return valeur;
+}
+
+// Actions de l'API qui ne modifient ni Reservations, ni Adhesions, ni Config.
+var ACTIONS_LECTURE = {
+  GET_PROFIL: 1, GET_RESERVATIONS_CLIENT: 1, GET_TARIFS_NEGOCIES: 1,
+  EQUIPE_LISTE: 1, JOURNAL: 1, ADMIN_LOGIN: 1, DEMANDER_LIEN: 1,
+  SALON_VISITE: 1, SALON_RAPPEL: 1
+};
 
 // ============================================================
 // EMAIL SÉCURISÉ — identique v4.2
@@ -1635,35 +1719,49 @@ function getReservationsClient(data) {
 // ============================================================
 // DISPONIBILITÉS
 // ============================================================
-function getDisponibilites(params) {
-  try {
-    const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
-    const rows = ss.getSheetByName('Reservations').getDataRange().getValues();
-    const espace = params.espace || '';
-    const dateDebut = params.dateDebut || '';
-    const dateFin = params.dateFin || dateDebut;
+// Toutes les occupations (hors annulées), par espace puis par date ISO :
+// { gouges: { '2026-12-04': ['09:00', '09:30', …] } }. Mis en cache.
+function indexOccupations_() {
+  return enCache_('occup', function() {
+    const rows = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID)
+      .getSheetByName('Reservations').getDataRange().getValues();
     const occup = {};
     for (let i = 1; i < rows.length; i++) {
       const row = rows[i];
-      // Nouveau schéma : statut col18, espace col6, date col10, hdebut col13, hfin col14
+      // statut col18, espace col6, date col10, typeDuree col11, hdebut col13, hfin col14
       const statut = String(row[18] || '');
       if (statut === 'ANNULE' || statut === 'cancelled') continue;
       // Clé normalisée ('Olympe de Gouges', 'olympe' → 'gouges') : c'est la
       // clé qu'attend reservation.html, et la même que compterChevauchements.
       const esp = cleEspaceRow(row) || String(row[6] || '');
       const dat = dateISO(row[10]);  // robuste (cellule Date ou texte)
-      if (espace && esp !== espace) continue;
-      if (dat < dateDebut || dat > dateFin) continue;
+      if (!dat) continue;
       if (!occup[esp]) occup[esp] = {};
       if (!occup[esp][dat]) occup[esp][dat] = [];
       const plage = plageLigne(row[11], row[13], row[14]);   // même règle que le contrôle de conflit
-      let cur = plage[0];
-      const end = plage[1];
-      while (cur < end) {
+      for (let cur = plage[0]; cur < plage[1]; cur += 30) {
         occup[esp][dat].push(pad(Math.floor(cur / 60)) + ':' + pad(cur % 60));
-        cur += 30;
       }
     }
+    return { success: true, occupations: occup };
+  });
+}
+
+function getDisponibilites(params) {
+  try {
+    const espace = params.espace || '';
+    const dateDebut = params.dateDebut || '';
+    const dateFin = params.dateFin || dateDebut;
+    const tout = indexOccupations_().occupations || {};
+    const occup = {};
+    Object.keys(tout).forEach(function(esp) {
+      if (espace && esp !== espace) return;
+      Object.keys(tout[esp]).forEach(function(dat) {
+        if (dat < dateDebut || dat > dateFin) return;
+        if (!occup[esp]) occup[esp] = {};
+        occup[esp][dat] = tout[esp][dat];
+      });
+    });
     return { success: true, occupations: occup };
   } catch (err) {
     logErreur('getDisponibilites', err);
@@ -2681,7 +2779,10 @@ function libererCreneauxExpires() {
         + CONFIG.URL_SITE + '/reservation.html\nUne question ? ' + CONFIG.TEL + '\n\n' + CONFIG.NOM_LIEU);
       n++;
     }
-    if (n) logErreur('libererCreneauxExpires', new Error(n + ' creneau(x) libere(s)'));
+    if (n) {
+      donneesModifiees();
+      logErreur('libererCreneauxExpires', new Error(n + ' creneau(x) libere(s)'));
+    }
     return { success: true, liberes: n };
   } catch (err) {
     logErreur('libererCreneauxExpires', err);
@@ -2698,7 +2799,13 @@ function installerDeclencheurs() {
   return 'Declencheur installe : liberation des creneaux impayes toutes les 10 min.';
 }
 
-function adminGetAll() {
+// params.fresh = '1' (bouton « Actualiser ») : relit le classeur sans cache.
+function adminGetAll(params) {
+  if (params && params.fresh) donneesModifiees();
+  return enCache_('getAll', adminGetAllSansCache_);
+}
+
+function adminGetAllSansCache_() {
   try {
     const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
     let resSheet = ss.getSheetByName('Reservations');

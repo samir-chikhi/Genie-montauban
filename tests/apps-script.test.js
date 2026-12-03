@@ -19,6 +19,8 @@ const sandbox = {
     getScriptCache: () => ({
       get: k => (k in cache ? cache[k] : null),
       put: (k, v) => { cache[k] = String(v); },
+      putAll: o => { Object.keys(o).forEach(k => { cache[k] = String(o[k]); }); },
+      getAll: ks => { const o = {}; ks.forEach(k => { if (k in cache) o[k] = cache[k]; }); return o; },
     }),
   },
   Utilities: {
@@ -26,6 +28,11 @@ const sandbox = {
     DigestAlgorithm: { SHA_256: 'SHA_256' },
     computeDigest: (_a, txt) => Array.from(crypto.createHash('sha256').update(String(txt)).digest()),
     sleep: () => {},
+    newBlob: (d) => { const b = Buffer.isBuffer(d) ? d : Buffer.from(Array.isArray(d) ? d : String(d)); return { getBytes: () => b, getDataAsString: () => b.toString('utf8') }; },
+    gzip: blob => ({ getBytes: () => require('zlib').gzipSync(blob.getBytes()) }),
+    ungzip: blob => { const b = require('zlib').gunzipSync(blob.getBytes()); return { getDataAsString: () => b.toString('utf8') }; },
+    base64Encode: b => Buffer.from(b).toString('base64'),
+    base64Decode: s => Buffer.from(s, 'base64'),
     formatDate: (d, _tz, f) => f.replace('yyyy', d.getFullYear()).replace('MM', String(d.getMonth() + 1).padStart(2, '0')).replace('dd', String(d.getDate()).padStart(2, '0')),
   },
   MailApp: { sendEmail: (...a) => mails.push(a), getRemainingDailyQuota: () => 100 },
@@ -253,6 +260,45 @@ t('une heure Sheets devient HH:MM (plus de « 30 Dec 1899 »)', sandbox.formater
 t('une heure texte reste inchangée', sandbox.formaterHeure('14:30') === '14:30');
 t('relance de paiement refusée sans email',
   sandbox.relancerPaiement({ id: 'RSV-1' }).error === 'CHAMPS_MANQUANTS');
+
+// ── Cache des lectures (admin + disponibilités) ──
+console.log('\n--- Cache des lectures ---');
+{
+  let lectures = 0;
+  const lignes = [new Array(28).fill('titre')];
+  const ligne = (id, statut, esp, date, hd, hf) => {
+    const r = new Array(28).fill('');
+    r[0] = id; r[6] = esp; r[10] = date; r[11] = 'heure'; r[13] = hd; r[14] = hf; r[18] = statut;
+    return r;
+  };
+  lignes.push(ligne('R1', 'CONFIRME', 'Antoine Bourdelle', '2026-12-04', '09:00', '10:00'));
+  lignes.push(ligne('R0', 'ANNULE', 'Antoine Bourdelle', '2026-12-04', '11:00', '12:00'));
+  sandbox.SpreadsheetApp.openById = () => ({ getSheetByName: () => ({
+    getDataRange: () => ({ getValues: () => { lectures++; return lignes; } }) }) });
+  const jour = d => Object.values(d.occupations)[0]['2026-12-04'];
+  const d1 = sandbox.getDisponibilites({ dateDebut: '2026-12-04' });
+  const d2 = sandbox.getDisponibilites({ dateDebut: '2026-12-04' });
+  t('dispo : le 2e appel est servi par le cache', lectures === 1 && JSON.stringify(d1) === JSON.stringify(d2));
+  t('dispo : 9h-10h occupé, l\'annulée ignorée', JSON.stringify(jour(d1)) === '["09:00","09:30"]');
+  t('dispo : filtre de dates respecté',
+    Object.keys(sandbox.getDisponibilites({ dateDebut: '2026-12-05' }).occupations).length === 0);
+  lignes.push(ligne('R2', 'CONFIRME', 'Antoine Bourdelle', '2026-12-04', '14:00', '15:00'));
+  sandbox.donneesModifiees();
+  const d3 = sandbox.getDisponibilites({ dateDebut: '2026-12-04' });
+  t('dispo : une écriture invalide le cache', lectures === 2 && jour(d3).length === 4);
+  const avant = lectures;
+  sandbox.doGet({ parameter: { payload: JSON.stringify({ action: 'GET_PROFIL' }) } });
+  sandbox.getDisponibilites({ dateDebut: '2026-12-04' });
+  t('dispo : une simple lecture ne vide pas le cache', lectures === avant);
+  sandbox.doGet({ parameter: { payload: JSON.stringify({ action: 'RESERVER' }) } });
+  sandbox.getDisponibilites({ dateDebut: '2026-12-04' });
+  t('dispo : une réservation (même refusée) vide le cache', lectures === avant + 1);
+  const gros = { success: true, x: crypto.randomBytes(200000).toString('hex') };
+  sandbox.ecrireCache_('gros', gros);
+  t('cache : objet de plus de 100 Ko découpé puis relu à l\'identique',
+    JSON.stringify(sandbox.lireCache_('gros')) === JSON.stringify(gros) && Number(cache['gros']) > 1);
+  sandbox.SpreadsheetApp.openById = ancienSS;
+}
 
 console.log(`\n${ko === 0 ? 'TOUS LES TESTS PASSENT' : ko + ' TEST(S) EN ÉCHEC'}`);
 process.exit(ko === 0 ? 0 : 1);

@@ -984,7 +984,12 @@ function init() {
   document.getElementById('url-display').textContent = SCRIPT_URL || '—';
   if (!SCRIPT_URL) { showSetup(); return; }
   loadData(false);
-  setInterval(() => loadData(false), 30000);
+  // Rafraîchissement auto toutes les 60 s, seulement si l'onglet est affiché
+  // (un onglet oublié en arrière-plan sollicitait le serveur toute la journée).
+  setInterval(() => { if (!document.hidden) loadData(false); }, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && Date.now() - dernierChargement > 60000) loadData(false);
+  });
   go('dashboard');
 }
 
@@ -1055,12 +1060,15 @@ async function apiPost(body) {
 // ─────────────────────────────────────────────────────────
 // CHARGEMENT DONNÉES SHEETS
 // ─────────────────────────────────────────────────────────
+let dernierChargement = 0;
 async function loadData(manual=false) {
   if (!SCRIPT_URL) { showSetup(); return; }
   if (manual) showLoader('Synchronisation…','');
   setSyncState('loading','Chargement…');
   try {
-    const data = await apiGet({action:'getAll'});
+    // manual : relit le classeur sans passer par le cache serveur
+    const data = await apiGet(manual ? {action:'getAll', fresh:'1'} : {action:'getAll'});
+    dernierChargement = Date.now();
     const sheetLink = document.getElementById('sheet-link');
     if (sheetLink && data.sheetUrl) { sheetLink.href = data.sheetUrl; sheetLink.style.display = ''; }
     DB.reservations = (data.reservations||[]).map(r => ({
