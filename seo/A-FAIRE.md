@@ -19,13 +19,25 @@ Lu automatiquement au démarrage (hook `tools/install-equipe-seo.js`). Mis à jo
       index.html canonique vers /, PDF en http. Rien à corriger.
 - [x] SEO autonome autorisé par Samir le 03/12/2026 : règles et prompt dans `seo/tache-seo-autonome.md`.
       Tâche planifiée `seo-autonome-genie` créée le 03/12/2026 : chaque jeudi 9h, 1er run le 10/12/2026.
+- [x] Run SEO autonome n° 1 (03/12/2026) : chiffres Search Console enregistrés dans `seo/gsc/2026-12-03.md`
+      (ligne de départ des verdicts de mars 2027) ; indexation OK ; 20 pages du sitemap en 200, title,
+      description, H1, canonical OK, aucun lien interne cassé ; JSON-LD corrigé (vrai nom « Génie Montauban »
+      au lieu de slogans) sur index, bureau-prive, salles, entreprendre.
+
+## En attente — règle des 90 jours (pas de retouche de contenu avant mars 2027)
+Toutes les pages du sitemap sauf cgv, confidentialité, mentions légales et règlement ont été retouchées
+le 29/11 ou le 03/12. Les runs hebdo jusqu'à fin février se limitent au relevé GSC, aux contrôles
+techniques et aux erreurs manifestes. Pistes pour mars 2027 (données GSC du 03/12) :
+- `bureau-prive.html` : 1 681 affichages, CTR 0,8 %, pos. 9,6 ; « location bureaux montauban » 224 affichages, 0 clic.
+- `entreprendre.html` : « création entreprise montauban » 56 affichages, pos. 37 → contenu à renforcer.
+- « séminaire montauban » (33 affichages, pos. 36,5) : aucune page ; il faut d'abord une offre séminaire réelle.
+- Descriptions > 160 caractères (bureau-prive, salles, notre-histoire : 169 ; cgv : 179) : un peu coupées par Google.
 
 ## Reste — il faut Samir
-- [ ] **Sauvegarder les chiffres Search Console** : la session PC les a lus mais ne les a pas gardés.
-      Exporter Performances → 3 mois → CSV (Requêtes + Pages) dans `seo/gsc/`, ou, en session PC,
-      demander « enregistre la ligne de départ Search Console dans seo/rapports/2026-12.md ».
-      Sans eux : pas de verdict à 90 jours possible.
-- [ ] Search Console → Pages : vérifier que les pages publiques sont indexées et pas les privées.
+- [ ] Séminaires / journées d'étude : existe-t-il une formule et un prix ? Sans eux, pas de page pour
+      « séminaire montauban » (33 affichages en 3 mois, aucune page ne répond).
+- [ ] Pour info : `reservation.html` (noindex) a encore le nom « Génie — Tiers-Lieu de Montauban » dans son
+      JSON-LD. Je n'y touche pas (page de réservation, hors garde-fous) ; sans effet tant qu'elle reste en noindex.
 - [ ] **Domiciliation** : la page n'est pas créée car aucun prix ni condition n'est publié. Donner :
       prix, public (adhérents seulement ?), contenu (courrier, réexpédition), et **vérifier l'agrément
       préfectoral** obligatoire pour domicilier des entreprises (art. L123-11-3 du Code de commerce) ;
