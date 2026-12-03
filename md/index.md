@@ -518,7 +518,7 @@ Ils sont venus
 
 ## Ce qu'ils en disent
 
-[Donner mon avis](https://forms.gle/9qtVCMTJbaiJSQVw7)
+[Donner mon avis](https://g.page/r/CcmvPTVsp0TWEBM/review)
 
 Agenda
 
