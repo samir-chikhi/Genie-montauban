@@ -11,3 +11,4 @@ Une ligne par modification en ligne. C'est la base du verdict à 90 jours (dép.
 | 2026-12-03 | 13 pages (index, salles, bureau-prive, tarifs…) | requêtes Search Console | Titres + descriptions réécrits avec les données GSC (commits 7bf49d8, cc024e9, 4dfa07b) ; **remplacent** les lignes titres/descriptions du 29/11 ci-dessus | 5 | 2027-03-03 |
 | 2026-12-03 | salles | location salle de réunion montauban | FAQ 8 questions + JSON-LD FAQPage (PR #43) | 4, 9 | 2027-03-03 (après fusion) |
 | 2026-12-03 | index, bureau-prive, salles, entreprendre | — (technique) | JSON-LD : nom d'organisation = « Génie Montauban » au lieu de slogans (« Génie — Tiers-lieu & coworking à Montauban »…) ; invisible à l'écran. Run SEO autonome n° 1. Relevé GSC : `seo/gsc/2026-12-03.md` | 9 | 2027-03-03 |
+- 03/12/2026 — Création de seminaire.html (requête « séminaire montauban », 33 affichages / 3 mois, aucune page) : formule fournie par Samir, publiée avec son accord. Lien depuis salles.html.

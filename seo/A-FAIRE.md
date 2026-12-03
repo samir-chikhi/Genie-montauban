@@ -24,6 +24,10 @@ Lu automatiquement au démarrage (hook `tools/install-equipe-seo.js`). Mis à jo
       description, H1, canonical OK, aucun lien interne cassé ; JSON-LD corrigé (vrai nom « Génie Montauban »
       au lieu de slogans) sur index, bureau-prive, salles, entreprendre.
 
+- [x] `seminaire.html` publiée le 03/12/2026 (formule validée par Samir) : 25 pers., salle Bourdelle,
+      repas Cantine Pop' 20 €/pers., café compris → 750 € la journée, 650 € la demi-journée ; lien depuis
+      salles.html. Cible « séminaire montauban ». Verdict à 90 jours : début mars 2027.
+
 ## En attente — règle des 90 jours (pas de retouche de contenu avant mars 2027)
 Toutes les pages du sitemap sauf cgv, confidentialité, mentions légales et règlement ont été retouchées
 le 29/11 ou le 03/12. Les runs hebdo jusqu'à fin février se limitent au relevé GSC, aux contrôles
@@ -34,8 +38,6 @@ techniques et aux erreurs manifestes. Pistes pour mars 2027 (données GSC du 03/
 - Descriptions > 160 caractères (bureau-prive, salles, notre-histoire : 169 ; cgv : 179) : un peu coupées par Google.
 
 ## Reste — il faut Samir
-- [ ] Séminaires / journées d'étude : existe-t-il une formule et un prix ? Sans eux, pas de page pour
-      « séminaire montauban » (33 affichages en 3 mois, aucune page ne répond).
 - [ ] Pour info : `reservation.html` (noindex) a encore le nom « Génie — Tiers-Lieu de Montauban » dans son
       JSON-LD. Je n'y touche pas (page de réservation, hors garde-fous) ; sans effet tant qu'elle reste en noindex.
 - [ ] **Domiciliation** : la page n'est pas créée car aucun prix ni condition n'est publié. Donner :
