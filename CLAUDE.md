@@ -42,6 +42,10 @@ procédures pas-à-pas quand une action lui revient.
   Montauban ») avaient encore des URL publiques sans contrôle d'accès sur le
   classeur de prod : archivés et mis à la corbeille. Ne jamais laisser un
   ancien déploiement actif.
+- **Projet Cloud du script** : depuis le 03/12/2026 (v93, avis Google), le script est relié au projet
+  Google Cloud standard `genie-montauban` (n° 1039300190388), écran OAuth « En production ». Le manifeste
+  `appsscript.json` liste ses `oauthScopes` à la main : **tout nouveau service Google utilisé dans le code
+  doit y être ajouté**, sinon erreur d'autorisation (et c'est Samir qui clique « Autoriser »).
 
 - **Pages privées** en `noindex,nofollow` : `admin.html`, `mon-compte.html`,
   `crypto-session*.html`, `reunion-conseil-*.html`. Ne PAS les remettre dans
