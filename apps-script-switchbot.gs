@@ -125,9 +125,10 @@ function sbEcrireCodes(codes) {
   var limite = Date.now() - 86400000;
   Object.keys(codes).forEach(function (id) { if (codes[id].f < limite) delete codes[id]; });
   // Une propriété est limitée à 9 Ko : au-delà, on oublie les entrées qui
-  // finissent le plus tôt (le code reste valable sur le clavier, on perd
-  // seulement la possibilité de le retirer à l'annulation).
-  var cles = Object.keys(codes).sort(function (a, b) { return codes[a].f - codes[b].f; });
+  // finissent le plus TARD (le code reste valable sur le clavier, on perd
+  // seulement la possibilité de le retirer à l'annulation). Garder les plus
+  // proches évite que veilleSwitchBot() recrée un code déjà envoyé.
+  var cles = Object.keys(codes).sort(function (a, b) { return codes[b].f - codes[a].f; });
   while (JSON.stringify(codes).length > 8500 && cles.length) delete codes[cles.shift()];
   sbProps().setProperty('SB_CODES', JSON.stringify(codes));
 }
@@ -372,9 +373,11 @@ function testerRappelVeille() {
 //  1. Réinstalle le déclencheur du rappel de 17h s'il a disparu.
 //  2. Rattrapage : si le rappel de la veille n'a pas tourné à 18h passées,
 //     le lance.
-//  3. Pour chaque réservation confirmée à venir SANS code (Hub ou clavier
-//     hors ligne au moment de la confirmation), réessaie de créer le code
-//     et l'envoie au client dès que ça passe.
+//  3. Pour chaque réservation confirmée SANS code qui commence aujourd'hui,
+//     ou demain une fois le rappel de 17h passé (Hub ou clavier hors ligne
+//     à ce moment-là), réessaie de créer le code et l'envoie au client dès
+//     que ça passe. Les réservations plus lointaines reçoivent leur code
+//     avec le rappel de la veille : rien à faire avant.
 //  4. Prévient l'admin une fois par réservation (puis une 2e fois si
 //     l'arrivée est dans moins de 3 h et toujours sans code), et quand
 //     tout est rétabli. Pas d'e-mail toutes les heures.
@@ -405,6 +408,7 @@ function veilleSwitchBot() {
   try {
     var tz = Session.getScriptTimeZone(), p = sbProps(), maintenant = new Date();
     var auj = Utilities.formatDate(maintenant, tz, 'yyyy-MM-dd');
+    var demain = Utilities.formatDate(new Date(maintenant.getTime() + 86400000), tz, 'yyyy-MM-dd');
     var heure = +Utilities.formatDate(maintenant, tz, 'H');
     var notes = [];
 
@@ -429,6 +433,8 @@ function veilleSwitchBot() {
       for (var i = 1; i < rows.length && essais < SB_VEILLE_MAX; i++) {
         var row = rows[i], id = String(row[0] || '');
         if (!id || String(row[18]) !== 'CONFIRME' || codes[id]) continue;
+        var jour = dateISO(row[10]);
+        if (jour !== auj && !(jour === demain && heure >= 17)) continue;
         var fen = sbFenetre(row);
         if (!fen || fen[1].getTime() < Date.now()) continue;
         essais++;
@@ -488,13 +494,18 @@ function diagnosticSwitchBot() {
               : '❌ Clavier HORS LIGNE : ' + SB_DERNIERE_ERREUR);
   if (test) sbSupprimerCode(test.nom);
   var rows = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName('Reservations').getDataRange().getValues();
-  var codes = sbLireCodes(), sans = [];
+  var codes = sbLireCodes(), urgent = [], plusTard = 0;
+  var demain = Utilities.formatDate(new Date(Date.now() + 86400000), tz, 'yyyy-MM-dd');
   for (var i = 1; i < rows.length; i++) {
     var f = String(rows[i][18]) === 'CONFIRME' && sbFenetre(rows[i]);
-    if (f && f[1].getTime() > Date.now() && !codes[String(rows[i][0])])
-      sans.push(rows[i][0] + ' (' + dateISO(rows[i][10]) + ')');
+    if (!f || f[1].getTime() < Date.now() || codes[String(rows[i][0])]) continue;
+    if (dateISO(rows[i][10]) <= demain) urgent.push(rows[i][0] + ' (' + dateISO(rows[i][10]) + ')');
+    else plusTard++;
   }
-  L.push('Réservations confirmées à venir SANS code : ' + (sans.join(', ') || 'aucune'));
+  L.push('Aujourd\'hui / demain SANS code : ' + (urgent.join(', ') || 'aucune ✅'));
+  L.push('Plus tard sans code encore : ' + plusTard + ' (normal : code créé avec le rappel de la veille)');
+  L.push('Registre des codes : ' + Object.keys(codes).length + ' entrée(s), '
+    + (p.getProperty('SB_CODES') || '').length + ' / 8500 caractères');
   Logger.log('\n' + L.join('\n'));
   rappelsVeille({ simulation: true });   // montre le récap de demain sans rien envoyer
 }
