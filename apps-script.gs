@@ -3822,7 +3822,7 @@ function salonInitialiser() {
   Logger.log('Onglets Salon_Bilan, Salon_Rappels et Salon_Visites prêts.');
 }
 
-// Récapitulatif du jour par email (facultatif, voir installerBilanSalon).
+// « Visites du jour » par email (visites de la page d'accueil et demandes de rappel).
 function envoyerBilanSalon() {
   var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
   var f = salonFeuilles(ss);
@@ -3833,12 +3833,12 @@ function envoyerBilanSalon() {
   });
   var rappels = f.rappels.getDataRange().getValues().slice(1).filter(function (l) { return salonEstDate(l[0]) && l[0] >= debut; });
   if (!nbV && !rappels.length) return;
-  var corps = 'Bilan du jour de la page salon\n\nScans : ' + nbV + '\n';
+  var corps = 'Visites du jour sur le site du Génie\n\nVisites de la page d\'accueil : ' + nbV + '\n';
   Object.keys(parSource).forEach(function (k) { corps += '  · ' + (SALON_PUBLICS[k] || k) + ' : ' + parSource[k] + '\n'; });
   corps += '\nDemandes de rappel : ' + rappels.length + '\n';
   rappels.forEach(function (l) { corps += '  · ' + l[2] + ' — ' + (l[3] || l[4]) + ' — ' + (l[5] || '') + (l[6] ? ' (' + l[6] + ')' : '') + '\n'; });
   corps += '\nTableau complet : onglet « Salon_Bilan » du classeur.';
-  envoyerEmailSafe(CONFIG.EMAIL_ADMIN, '📊 Salon — bilan du ' + Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM'), corps);
+  envoyerEmailSafe(CONFIG.EMAIL_ADMIN, '📊 Génie — visites du jour (' + Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM') + ')', corps);
 }
 
 // Facultatif : bilan par email chaque soir à 20 h (n'envoie rien les jours sans visite).
@@ -3847,7 +3847,7 @@ function installerBilanSalon() {
     if (t.getHandlerFunction() === 'envoyerBilanSalon') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('envoyerBilanSalon').timeBased().everyDays(1).atHour(20).create();
-  Logger.log('Bilan salon : email chaque soir à 20 h.');
+  Logger.log('Visites du jour : email chaque soir à 20 h.');
 }
 
 // ============================================================
