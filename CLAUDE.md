@@ -63,6 +63,32 @@ procédures pas-à-pas quand une action lui revient.
   Une page indexable absente de cette liste n'est ni dans le sitemap ni dans
   `md/`.
 
+## Équipe SEO : règles communes
+
+**Toute question SEO / référencement → lancer d'office le skill `equipe-seo`**, sans
+attendre qu'il soit nommé. Hook `SessionStart` (`.claude/settings.json` →
+`tools/install-equipe-seo.js`) : installe le skill dans `~/.claude/skills` + la consigne
+dans `~/.claude/CLAUDE.md` sur toute machine, et signale `seo/A-FAIRE.md`. Skill `equipe-seo` (`.claude/skills/equipe-seo/`, 10 départements). Livrables dans
+`seo/` (hors liste blanche Pages → jamais publié). Ordre : dép. 1-2-3, puis 4-5-6
+page par page, puis 7-8-9, et le 10 chaque mois.
+
+Mon site : https://genie-montauban.fr
+Ce que je vends, à qui : un tiers-lieu associatif (coworking, bureaux privés, salles
+de réunion 4-40 pers., accompagnement de projets, ateliers) pour indépendants,
+associations, porteurs de projet et habitants du quartier.
+Ma zone : Montauban (200 m de la gare) et Tarn-et-Garonne.
+
+Règles de toute l'équipe :
+- Une requête, une page. Avant de proposer une page, vérifier qu'elle n'existe pas déjà.
+- Le top 3 Google décide du type de page (article, page service, page produit, comparatif).
+- Une requête sans client derrière n'est pas une priorité, même avec du volume.
+- Chaque page cible reçoit au moins 3 à 5 liens internes, dans le texte, avec l'ancre exacte.
+- Une page modifiée se juge à 90 jours, jamais avant.
+- Aucun chiffre, aucune position, aucun volume qui ne vienne des données que je fournis.
+- Rien n'est publié sans ma validation.
+- Spécifique au site : nouvelle page → liste blanche du workflow + liste `PAGES` de
+  `generate_seo.py` ; menus via `_partials/` ; pages privées restent en `noindex`.
+
 ## Mémoire détaillée
 
 Voir `~/.claude/projects/.../memory/` (chargée à chaque session via `MEMORY.md`) :
