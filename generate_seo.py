@@ -28,6 +28,7 @@ PAGES = [
     ("coworking-nomade.html",       "0.9", "weekly"),
     ("bureau-prive.html",           "0.9", "monthly"),
     ("salles.html",                 "0.9", "monthly"),
+    ("seminaire.html",              "0.8", "monthly"),
     ("reserver.html",               "0.8", "monthly"),
     ("entreprendre.html",           "0.8", "monthly"),
     ("quartier.html",               "0.8", "weekly"),
@@ -50,7 +51,7 @@ PAGES = [
 
 # Pages avec miroir markdown dans /md/ (référencées dans llms.txt)
 MIRROR_PAGES = [
-    "index.html", "bureau-prive.html", "salles.html", "entreprendre.html", "quartier.html",
+    "index.html", "bureau-prive.html", "salles.html", "seminaire.html", "entreprendre.html", "quartier.html",
     "associations.html", "adherer.html", "le-projet.html", "espaces.html", "coworking-nomade.html", "reservation.html", "tarifs.html",
     "activites.html", "academie.html", "notre-histoire.html",
 ]
