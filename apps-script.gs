@@ -3481,6 +3481,70 @@ function verifierNouvelAvis() {
 }
 
 // ============================================================
+// QUESTIONNAIRE — le lendemain de chaque réservation confirmée
+// ============================================================
+// Une demande au maximum par personne tous les 90 jours. La trace des envois
+// (empreinte courte de l'adresse + date) est dans les Propriétés du script.
+// Installation : exécuter UNE FOIS installerQuestionnaire() dans l'éditeur.
+// Essai sans envoi : simulerQuestionnaire().
+const URL_QUESTIONNAIRE = 'https://g.page/r/CcmvPTVsp0TWEBM/review';
+const QUESTIONNAIRE_DELAI_J = 90;
+
+function installerQuestionnaire() {
+  ScriptApp.getProjectTriggers().forEach(function(t) {
+    if (t.getHandlerFunction() === 'envoyerQuestionnaires') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('envoyerQuestionnaires').timeBased().everyDays(1).atHour(10).create();
+  Logger.log('OK — questionnaire envoyé chaque jour vers 10h aux réservations de la veille.');
+}
+
+function simulerQuestionnaire() { envoyerQuestionnaires({ simulation: true }); }
+
+function envoyerQuestionnaires(opts) {
+  const simulation = !!(opts && opts.simulation === true);
+  const tz = 'Europe/Paris';
+  const jour = function(d) { return Utilities.formatDate(d, tz, 'yyyy-MM-dd'); };
+  const maintenant = Date.now();
+  const hier = jour(new Date(maintenant - 86400000));
+  const limite = jour(new Date(maintenant - QUESTIONNAIRE_DELAI_J * 86400000));
+  const props = PropertiesService.getScriptProperties();
+  var envoyes = {};
+  try { envoyes = JSON.parse(props.getProperty('QUESTIONNAIRES_ENVOYES') || '{}'); } catch (e) {}
+  Object.keys(envoyes).forEach(function(k) { if (envoyes[k] <= limite) delete envoyes[k]; });
+
+  const rows = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName('Reservations').getDataRange().getValues();
+  var n = 0;
+  rows.slice(1).forEach(function(row) {
+    try {
+      const statut = String(row[18]);
+      if (statut !== 'CONFIRME' && statut !== 'TERMINE') return;
+      if (String(row[11]) === 'forfait') return;           // carnet : pas de date de venue
+      const email = String(row[3] || '').trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email === String(CONFIG.EMAIL_ADMIN).toLowerCase()) return;
+      const fen = sbFenetre(row);                          // [début, fin] : on part de la FIN
+      if (!fen || jour(fen[1]) !== hier) return;
+      const cle = hashSha256(email).substring(0, 12);
+      if (envoyes[cle]) return;
+      if (simulation) { Logger.log('SIMULATION — recevrait le questionnaire : ' + email); envoyes[cle] = hier; n++; return; }
+      const ok = envoyerEmailSafe(email, 'Comment s\'est passée votre venue au Génie ?',
+        'Bonjour ' + (row[1] || row[2] || '') + ',\n\n'
+        + 'Merci pour votre venue au Génie.\n\n'
+        + 'Votre avis sur Google nous aide à faire connaître et à améliorer le lieu : deux minutes suffisent.\n'
+        + URL_QUESTIONNAIRE + '\n\n'
+        + 'Répondre est facultatif.\n\n'
+        + 'À bientôt,\n' + CONFIG.NOM_LIEU + ' · ' + CONFIG.TEL,
+        { name: CONFIG.NOM_LIEU });
+      if (ok) {
+        envoyes[cle] = jour(new Date(maintenant)); n++;
+        props.setProperty('QUESTIONNAIRES_ENVOYES', JSON.stringify(envoyes));
+      }
+    } catch (e) { logErreur('envoyerQuestionnaires ' + row[0], e); }
+  });
+  if (!simulation) props.setProperty('QUESTIONNAIRES_ENVOYES', JSON.stringify(envoyes));
+  Logger.log((simulation ? 'Simulation : ' : 'Questionnaires envoyés : ') + n);
+}
+
+// ============================================================
 // HELPERS — identiques v4.2
 // ============================================================
 function pad(n) { return String(n).padStart(2, '0'); }
