@@ -8,3 +8,5 @@ Une ligne par modification en ligne. C'est la base du verdict à 90 jours (dép.
 | 2026-11-29 | tarifs, salles, bureau-prive, academie, activites, associations, index | familles 1-3, 8, 10, 11 | Nouveaux `<title>` (+ og/twitter) validés par Samir | 5 | 2027-02-27 |
 | 2026-11-29 | index, coworking-nomade, salles, espaces, academie, le-projet | — | Meta descriptions raccourcies ≤ 145 car. | 5 | 2027-02-27 |
 | 2026-11-29 | espaces, tarifs, academie, entreprendre, coworking-nomade, notre-histoire | salle de réunion, tiers-lieu, bureau, coworking | 9 liens internes ajoutés : salles 2→7, le-projet 1→4, bureau-prive 3→5 ; ancre « coworking à Montauban » | 6 | 2027-02-27 |
+| 2026-12-03 | 13 pages (index, salles, bureau-prive, tarifs…) | requêtes Search Console | Titres + descriptions réécrits avec les données GSC (commits 7bf49d8, cc024e9, 4dfa07b) ; **remplacent** les lignes titres/descriptions du 29/11 ci-dessus | 5 | 2027-03-03 |
+| 2026-12-03 | salles | location salle de réunion montauban | FAQ 8 questions + JSON-LD FAQPage (PR #43) | 4, 9 | 2027-03-03 (après fusion) |
