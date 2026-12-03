@@ -76,7 +76,8 @@ function sbCodeAleatoire() {
 // Renvoie { code, nom } ou null si échec (l'admin est alors prévenu).
 // type : 'timeLimit' (valable pendant la plage) ou 'disposable' (un seul
 // passage dans la plage).
-function sbCreerCode(reference, debut, fin, type) {
+var SB_DERNIERE_ERREUR = '';     // lue par veilleSwitchBot()
+function sbCreerCode(reference, debut, fin, type, silencieux) {
   try {
     var code = sbCodeAleatoire();
     var nom = 'G' + String(reference).replace(/[^A-Za-z0-9]/g, '').slice(-10) +
@@ -90,10 +91,14 @@ function sbCreerCode(reference, debut, fin, type) {
     return { code: code, nom: nom };
   } catch (err) {
     logErreur('sbCreerCode ' + reference, err);
+    SB_DERNIERE_ERREUR = err.message;
+    if (silencieux) return null;    // la veille horaire regroupe ses alertes
     envoyerEmailSafe(CONFIG.EMAIL_ADMIN, '⚠️ Code porte non créé — ' + reference,
       'Le code SwitchBot de la réservation ' + reference + ' n\'a pas pu être créé.\n' +
       'Erreur : ' + err.message + '\n\nLe client n\'a PAS reçu de code. Vérifier que le Hub Mini ' +
-      'est branché et en ligne, puis lui envoyer un code créé à la main dans l\'appli SwitchBot.');
+      'est branché et en ligne.\n\nPas besoin d\'agir à distance : le script réessaie tout seul chaque heure ' +
+      'et envoie le code au client dès que le clavier répond. Si l\'arrivée est imminente, envoyer le ' +
+      'code de secours par SMS (voir la note dans apps-script-switchbot.gs).');
     return null;
   }
 }
@@ -120,9 +125,10 @@ function sbEcrireCodes(codes) {
   var limite = Date.now() - 86400000;
   Object.keys(codes).forEach(function (id) { if (codes[id].f < limite) delete codes[id]; });
   // Une propriété est limitée à 9 Ko : au-delà, on oublie les entrées qui
-  // finissent le plus tôt (le code reste valable sur le clavier, on perd
-  // seulement la possibilité de le retirer à l'annulation).
-  var cles = Object.keys(codes).sort(function (a, b) { return codes[a].f - codes[b].f; });
+  // finissent le plus TARD (le code reste valable sur le clavier, on perd
+  // seulement la possibilité de le retirer à l'annulation). Garder les plus
+  // proches évite que veilleSwitchBot() recrée un code déjà envoyé.
+  var cles = Object.keys(codes).sort(function (a, b) { return codes[b].f - codes[a].f; });
   while (JSON.stringify(codes).length > 8500 && cles.length) delete codes[cles.shift()];
   sbProps().setProperty('SB_CODES', JSON.stringify(codes));
 }
@@ -147,7 +153,7 @@ function sbFenetre(row) {
 // Idempotent : renvoie le code déjà émis si le créneau n'a pas changé,
 // sinon en crée un nouveau. null si SWITCHBOT_ACTIF n'est pas « oui » ou
 // en cas d'échec.
-function sbCodePourLigne(row) {
+function sbCodePourLigne(row, silencieux) {
   if (!sbActif()) return null;
   var id = String(row[0] || '');
   var fen = sbFenetre(row);
@@ -157,7 +163,7 @@ function sbCodePourLigne(row) {
   var e = codes[id];
   if (e && e.s === sig) return e.c;
   if (e) sbSupprimerCode(e.n);            // créneau modifié : l'ancien code saute
-  var cree = sbCreerCode(id, fen[0], fen[1]);
+  var cree = sbCreerCode(id, fen[0], fen[1], 'timeLimit', silencieux);
   if (!cree) return null;
   codes[id] = { c: cree.code, n: cree.nom, s: sig, f: fen[1].getTime() };
   sbEcrireCodes(codes);
@@ -179,8 +185,8 @@ function sbCodeDuree(reference, jours) {
 }
 
 // Bloc « ACCÈS » à insérer dans l'e-mail de confirmation ('' si rien à dire).
-function sbTexteAcces(row) {
-  var code = sbCodePourLigne(row);
+function sbTexteAcces(row, silencieux) {
+  var code = sbCodePourLigne(row, silencieux);
   if (!code) return '';
   var rue = sbProps().getProperty('ESCALE_CODE_PORTE_RUE');
   return '\n🔑 ACCÈS :\n'
@@ -287,8 +293,10 @@ function rappelsVeille(opts) {
   try { envoyes = JSON.parse(sbProps().getProperty('RAPPELS_ENVOYES') || '{}'); } catch (e) {}
   var arrivees = [];
   for (var i = 1; i < rows.length; i++) {
-    var row = rows[i];
-    if (String(row[18]) !== 'CONFIRME' || dateISO(row[10]) !== demain) continue;
+   var row = rows[i];
+   if (String(row[18]) !== 'CONFIRME' || dateISO(row[10]) !== demain) continue;
+   // Une ligne en erreur ne doit pas bloquer les autres clients ni le récap admin.
+   try {
     var r = resaDepuisLigne(row);
     var aRegler = r.montant > 0 && r.payState !== 'PAYE';
     arrivees.push('• ' + horaireLisible(r) + ' — ' + r.espace + ' — ' + (r.prenom + ' ' + r.nom).trim() +
@@ -296,7 +304,8 @@ function rappelsVeille(opts) {
     if (envoyes[r.id] || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.email)) continue;
     // Toute réservation confirmée reçoit son code (au plus tard ici, la veille).
     var acces = '';
-    try { acces = sbTexteAcces(row); } catch (eSb) { logErreur('rappelsVeille/switchbot ' + r.id, eSb); }
+    // Silencieux : en cas d'échec, veilleSwitchBot() réessaie et alerte (une seule fois).
+    try { acces = sbTexteAcces(row, true); } catch (eSb) { logErreur('rappelsVeille/switchbot ' + r.id, eSb); }
     var corps = 'Bonjour ' + (r.prenom || r.nom) + ',\n\n'
       + 'Petit rappel : nous vous attendons demain au Génie.\n\n'
       + '• Espace    : ' + r.espace + '\n'
@@ -316,14 +325,20 @@ function rappelsVeille(opts) {
     if (opts.simulation) { Logger.log('— SIMULATION, non envoyé à ' + r.email + ' —\n' + corps); continue; }
     if (envoyerEmailSafe(r.email, '⏰ Demain au Génie — ' + r.espace + ', ' + horaireLisible(r), corps,
         { name: CONFIG.NOM_LIEU })) envoyes[r.id] = demain;
+   } catch (eL) {
+    logErreur('rappelsVeille ' + row[0], eL);
+    arrivees.push('• ⚠️ ' + row[0] + ' : rappel client NON envoyé (' + eL.message + ')');
+   }
   }
   if (!opts.simulation) {
     var limite = Utilities.formatDate(new Date(Date.now() - 7 * 86400000), tz, 'yyyy-MM-dd');
     Object.keys(envoyes).forEach(function (id) { if (envoyes[id] < limite) delete envoyes[id]; });
     sbProps().setProperty('RAPPELS_ENVOYES', JSON.stringify(envoyes));
+    sbProps().setProperty('RAPPEL_DERNIER', Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'));
   }
   if (!opts.simulation && typeof rappelsAssurance === 'function') rappelsAssurance();
-  var groupe = sbTexteOccupation(demain, rows);
+  var groupe = '';
+  try { groupe = sbTexteOccupation(demain, rows); } catch (eG) { logErreur('rappelsVeille/occupation', eG); }
   var recap = 'Arrivées du ' + formaterDate(demain) + ' (les clients ont reçu leur rappel) :\n\n'
     + (arrivees.join('\n') || '(aucune réservation en ligne)')
     + (groupe ? '\n\n────────\n📲 Pour le groupe WhatsApp des locataires — touchez ce lien depuis '
@@ -331,8 +346,9 @@ function rappelsVeille(opts) {
        + (sbProps().getProperty('WHATSAPP_GROUPE') ? '\n(Groupe des locataires : ' + sbProps().getProperty('WHATSAPP_GROUPE') + ')' : '')
        + '\n\nTexte (à copier si besoin) :\n' + groupe : '');
   if (opts.simulation) Logger.log('— E-MAIL ADMIN (simulation) —\n' + recap);
-  else if (groupe) envoyerEmailSafe(CONFIG.EMAIL_ADMIN,
-      '📅 Demain au Génie : ' + arrivees.length + ' réservation(s)', recap);
+  // Envoyé tous les soirs, même vide : un récap manquant = un problème.
+  else envoyerEmailSafe(CONFIG.EMAIL_ADMIN,
+      '📅 Demain au Génie : ' + (arrivees.length ? arrivees.length + ' réservation(s)' : 'aucune arrivée'), recap);
   return arrivees.length;
 }
 
@@ -350,6 +366,148 @@ function testerCodeVisiteur() {
 // ⚠ Crée tout de même les codes manquants si SWITCHBOT_ACTIF = oui.
 function testerRappelVeille() {
   Logger.log(rappelsVeille({ simulation: true }) + ' réservation(s) demain.');
+}
+
+// ── VEILLE HORAIRE : fonctionne sans personne au bureau ──────
+// Déclencheur toutes les heures (installerVeilleSwitchBot(), une seule fois).
+//  1. Réinstalle le déclencheur du rappel de 17h s'il a disparu.
+//  2. Rattrapage : si le rappel de la veille n'a pas tourné à 18h passées,
+//     le lance.
+//  3. Pour chaque réservation confirmée SANS code qui commence aujourd'hui,
+//     ou demain une fois le rappel de 17h passé (Hub ou clavier hors ligne
+//     à ce moment-là), réessaie de créer le code et l'envoie au client dès
+//     que ça passe. Les réservations plus lointaines reçoivent leur code
+//     avec le rappel de la veille : rien à faire avant.
+//  4. Prévient l'admin une fois par réservation (puis une 2e fois si
+//     l'arrivée est dans moins de 3 h et toujours sans code), et quand
+//     tout est rétabli. Pas d'e-mail toutes les heures.
+//
+// CODE DE SECOURS (à faire une fois dans l'appli SwitchBot, sur place) :
+// créer un code permanent connu de toi seul, nommé « SECOURS ». Les codes
+// sont stockés DANS le clavier : celui-ci marche même Hub débranché. Si
+// une arrivée est imminente et le Hub HS, l'envoyer par SMS, puis le
+// changer au retour au bureau.
+var SB_VEILLE_MAX = 15;   // tentatives de création par passage
+
+function installerVeilleSwitchBot() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'veilleSwitchBot') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('veilleSwitchBot').timeBased().everyHours(1).create();
+  if (!sbDeclencheurPresent('rappelsVeille')) installerRappelVeille();
+  Logger.log('OK — veille horaire installée (codes en attente, rappel de 17h surveillé).');
+}
+
+function sbDeclencheurPresent(nom) {
+  return ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === nom; });
+}
+
+function veilleSwitchBot() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return;
+  try {
+    var tz = Session.getScriptTimeZone(), p = sbProps(), maintenant = new Date();
+    var auj = Utilities.formatDate(maintenant, tz, 'yyyy-MM-dd');
+    var demain = Utilities.formatDate(new Date(maintenant.getTime() + 86400000), tz, 'yyyy-MM-dd');
+    var heure = +Utilities.formatDate(maintenant, tz, 'H');
+    var notes = [];
+
+    // 1. Déclencheur du rappel de 17h
+    if (!sbDeclencheurPresent('rappelsVeille')) {
+      installerRappelVeille();
+      notes.push('🔧 Le déclencheur du rappel de 17h avait disparu : réinstallé.');
+    }
+    // 2. Rattrapage du rappel / récap
+    if (heure >= 18 && p.getProperty('RAPPEL_DERNIER') !== auj) {
+      try { rappelsVeille(); notes.push('🔁 Le rappel de 17h n\'avait pas tourné : lancé en rattrapage (récap envoyé à part).'); }
+      catch (eR) { logErreur('veilleSwitchBot/rappelsVeille', eR); notes.push('❌ Rappel de 17h en échec : ' + eR.message); }
+    }
+    // 3. Codes manquants
+    var alertes = {};
+    try { alertes = JSON.parse(p.getProperty('SB_ALERTES') || '{}'); } catch (e) {}
+    var echecs = [], nouvellesAlertes = {};
+    if (sbActif()) {
+      var rows = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName('Reservations')
+        .getDataRange().getValues();
+      var codes = sbLireCodes(), essais = 0;
+      for (var i = 1; i < rows.length && essais < SB_VEILLE_MAX; i++) {
+        var row = rows[i], id = String(row[0] || '');
+        if (!id || String(row[18]) !== 'CONFIRME' || codes[id]) continue;
+        var jour = dateISO(row[10]);
+        if (jour !== auj && !(jour === demain && heure >= 17)) continue;
+        var fen = sbFenetre(row);
+        if (!fen || fen[1].getTime() < Date.now()) continue;
+        essais++;
+        var r = resaDepuisLigne(row), qui = ((r.prenom || '') + ' ' + (r.nom || '')).trim();
+        SB_DERNIERE_ERREUR = '';
+        var acces = '';
+        try { acces = sbTexteAcces(row, true); } catch (eA) { SB_DERNIERE_ERREUR = eA.message; }
+        if (acces) {
+          var envoye = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.email) && envoyerEmailSafe(r.email,
+            '🔑 Votre code d\'accès — ' + r.espace + ', ' + formaterDate(r.date),
+            'Bonjour ' + (r.prenom || r.nom) + ',\n\nVoici votre code d\'accès pour votre réservation ' + r.id
+            + ' (' + formaterDate(r.date) + ', ' + horaireLisible(r) + ', ' + r.espace + ').\n' + acces
+            + '\nÀ bientôt !\n' + CONFIG.NOM_LIEU + ' · ' + CONFIG.TEL, { name: CONFIG.NOM_LIEU });
+          notes.push('✅ ' + id + ' (' + qui + ') : code créé' + (envoye ? ' et envoyé au client.' : ' mais e-mail NON envoyé — à transmettre à la main.'));
+          continue;
+        }
+        var avant = (fen[0].getTime() - Date.now()) / 3600000;       // heures avant l'arrivée
+        var niveau = avant < 3 ? 2 : 1;
+        nouvellesAlertes[id] = Math.max(niveau, alertes[id] || 0);
+        if ((alertes[id] || 0) < niveau) echecs.push((niveau === 2 ? '🚨 ARRIVÉE DANS MOINS DE 3 H — ' : '• ')
+          + id + ' — ' + qui + ' — ' + formaterDate(r.date) + ', ' + horaireLisible(r) + ' — ' + r.espace
+          + (row[4] ? ' — tél. ' + row[4] : '') + '\n   Erreur : ' + (SB_DERNIERE_ERREUR || 'inconnue'));
+      }
+    }
+    p.setProperty('SB_ALERTES', JSON.stringify(nouvellesAlertes));
+    if (echecs.length) {
+      var hub = /\b(161|171)\b|offline/i.test(echecs.join(' '));
+      notes.push('⚠️ Code porte impossible à créer pour :\n' + echecs.join('\n')
+        + (hub ? '\n\nLe clavier ne répond pas (Hub Mini débranché, Wi-Fi coupé ou piles du clavier vides).' : '')
+        + '\nLe script réessaie chaque heure et enverra le code au client tout seul dès que ça repasse : '
+        + 'tu recevras un ✅. Si l\'arrivée est imminente : envoyer le code SECOURS par SMS.');
+    }
+    if (notes.length) envoyerEmailSafe(CONFIG.EMAIL_ADMIN,
+      (echecs.length ? '⚠️ ' : 'ℹ️ ') + 'Veille porte & rappels — ' + formaterDate(auj), notes.join('\n\n'));
+  } catch (err) {
+    logErreur('veilleSwitchBot', err);
+  } finally { lock.releaseLock(); }
+}
+
+// Diagnostic complet, à lancer depuis l'éditeur : ne prévient aucun client.
+// Crée un code de test de 15 min (vraie preuve que le clavier répond).
+function diagnosticSwitchBot() {
+  var tz = Session.getScriptTimeZone(), p = sbProps(), L = [];
+  L.push('SWITCHBOT_ACTIF : ' + (sbActif() ? 'oui' : 'NON (aucun code envoyé aux clients)'));
+  ['rappelsVeille', 'veilleSwitchBot'].forEach(function (n) {
+    L.push('Déclencheur ' + n + ' : ' + (sbDeclencheurPresent(n) ? 'présent' : 'ABSENT → lancer installerVeilleSwitchBot()'));
+  });
+  L.push('Dernier rappel de 17h : ' + (p.getProperty('RAPPEL_DERNIER') || 'inconnu (ancienne version du script)'));
+  try {
+    sbListerClaviers().forEach(function (d) {
+      L.push('Clavier ' + d.deviceName + ' : ' + (d.hubDeviceId ? 'relié au hub ' + d.hubDeviceId : '⚠ PAS relié à un hub'));
+    });
+  } catch (e) { L.push('❌ API SwitchBot injoignable : ' + e.message); }
+  var t0 = new Date(Date.now() + SB_MARGE_MIN * 60000);
+  var test = sbCreerCode('DIAG', t0, new Date(t0.getTime() + 60000), 'timeLimit', true);
+  L.push(test ? '✅ Clavier EN LIGNE : code de test créé (expire seul dans ~30 min).'
+              : '❌ Clavier HORS LIGNE : ' + SB_DERNIERE_ERREUR);
+  if (test) sbSupprimerCode(test.nom);
+  var rows = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName('Reservations').getDataRange().getValues();
+  var codes = sbLireCodes(), urgent = [], plusTard = 0;
+  var demain = Utilities.formatDate(new Date(Date.now() + 86400000), tz, 'yyyy-MM-dd');
+  for (var i = 1; i < rows.length; i++) {
+    var f = String(rows[i][18]) === 'CONFIRME' && sbFenetre(rows[i]);
+    if (!f || f[1].getTime() < Date.now() || codes[String(rows[i][0])]) continue;
+    if (dateISO(rows[i][10]) <= demain) urgent.push(rows[i][0] + ' (' + dateISO(rows[i][10]) + ')');
+    else plusTard++;
+  }
+  L.push('Aujourd\'hui / demain SANS code : ' + (urgent.join(', ') || 'aucune ✅'));
+  L.push('Plus tard sans code encore : ' + plusTard + ' (normal : code créé avec le rappel de la veille)');
+  L.push('Registre des codes : ' + Object.keys(codes).length + ' entrée(s), '
+    + (p.getProperty('SB_CODES') || '').length + ' / 8500 caractères');
+  Logger.log('\n' + L.join('\n'));
+  rappelsVeille({ simulation: true });   // montre le récap de demain sans rien envoyer
 }
 
 // ── TESTS À LANCER DEPUIS L'ÉDITEUR ──────────────────────────

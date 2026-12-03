@@ -41,7 +41,7 @@ try {
     if (!aJour) { copie(src, dst); msgs.push(neuf ? 'Skill equipe-seo installé pour tous les projets (~/.claude/skills).' : 'Skill equipe-seo mis à jour dans ~/.claude/skills.'); }
   }
   const md = fs.existsSync(userMd) ? fs.readFileSync(userMd, 'utf8') : '';
-  if (!md.includes(MARQUEUR)) {
+  if (!md.includes(MARQUEUR) && !md.includes("lancer d'office le skill `equipe-seo`")) {
     fs.mkdirSync(home, { recursive: true });
     fs.writeFileSync(userMd, (md || '# Consignes personnelles (tous projets)\n') + REGLE);
     msgs.push('Consigne « SEO → equipe-seo d\'office » ajoutée à ~/.claude/CLAUDE.md.');

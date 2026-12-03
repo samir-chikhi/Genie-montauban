@@ -6,16 +6,16 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src https://www.google.com; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Coworking à Montauban dès 4 €/h, sans abonnement — Génie</title>
-  <meta name="description" content="Coworking à Montauban, 200 m de la gare : 4 €/h, 9 € la demi-journée, 15 € la journée. Wifi fibre, café, sans abonnement. Réservez en ligne.">
+  <meta name="description" content="Coworking à 200 m de la gare de Montauban : 4 €/h, 9 € la demi-journée, 15 € la journée. Wifi fibre, café, accès PMR, sans abonnement. Réservez en ligne.">
   <link rel="canonical" href="https://genie-montauban.fr/coworking-nomade.html">
-  <meta property="og:title" content="Coworking à Montauban — L'Escale du Génie">
-  <meta property="og:description" content="Un espace de coworking en centre-ville de Montauban, à deux pas de la gare. À l'heure, en demi-journée ou à la journée. Sans abonnement.">
+  <meta property="og:title" content="Coworking à Montauban dès 4 €/h, sans abonnement — Génie">
+  <meta property="og:description" content="Coworking à 200 m de la gare de Montauban : 4 €/h, 9 € la demi-journée, 15 € la journée. Wifi fibre, café, accès PMR, sans abonnement. Réservez en ligne.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://genie-montauban.fr/coworking-nomade.html">
   <meta property="og:image" content="https://genie-montauban.fr/og-image.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Coworking à Montauban — L'Escale du Génie">
-  <meta name="twitter:description" content="Coworking à Montauban dès 4 €/h. Réservation en ligne, sans abonnement. À 200 m de la gare.">
+  <meta name="twitter:title" content="Coworking à Montauban dès 4 €/h, sans abonnement — Génie">
+  <meta name="twitter:description" content="Coworking à 200 m de la gare de Montauban : 4 €/h, 9 € la demi-journée, 15 € la journée. Wifi fibre, café, accès PMR, sans abonnement. Réservez en ligne.">
   <meta name="twitter:image" content="https://genie-montauban.fr/og-image.jpg">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -174,7 +174,7 @@
          a) coller les codes fixes dans la « Page de confirmation » de
             chaque Payment Link (dashboard Stripe) — immédiat, sans code ;
          b) phase 2 : webhook Stripe → Apps Script (voir le fichier
-            apps-script-stripe-webhook.gs et DEPLOIEMENT-PHASE-2-STRIPE.md).
+            apps-script-stripe-webhook.gs et docs/archives/DEPLOIEMENT-PHASE-2-STRIPE.md).
   ═══════════════════════════════════════════════════════════════════ -->
   <link rel="stylesheet" href="assets/css/v2-chrome.css">
 </head>
@@ -346,7 +346,7 @@
   <section class="esc-sec" id="dispo">
     <h2>Disponibilité</h2>
     <p class="esc-dispo">
-      L'espace <strong>Jean-Jacques Rousseau</strong> compte <strong>10 places</strong> ouvertes au coworking nomade. Il est rarement complet — la réservation est conseillée mais pas indispensable. Un doute sur un créneau&nbsp;? Appelez le <a href="tel:+33651509718">06&nbsp;51&nbsp;50&nbsp;97&nbsp;18</a>.
+      L'espace <strong>Jean-Jacques Rousseau</strong> compte <strong>6 places</strong> ouvertes au coworking nomade. Il est rarement complet — la réservation est conseillée mais pas indispensable. Un doute sur un créneau&nbsp;? Appelez le <a href="tel:+33651509718">06&nbsp;51&nbsp;50&nbsp;97&nbsp;18</a>.
     </p>
   </section>
 
@@ -409,6 +409,7 @@
         <ul>
           <li><a href="le-projet.html">Le projet</a></li>
           <li><a href="notre-histoire.html">Notre histoire</a></li>
+          <li><a href="https://g.page/r/CcmvPTVsp0TWEBM/review" target="_blank" rel="noopener">Donner mon avis sur Google</a></li>
         </ul>
         <h2>Suivez-nous</h2>
         <div class="g-social">
@@ -453,7 +454,7 @@ document.querySelectorAll('#nav-links a').forEach(function (a) {
     demi:    'https://buy.stripe.com/00w5kDbe34LDfage0zbAs05',
     journee: 'https://buy.stripe.com/00wcN50zpba1fagaOnbAs06'
   };
-  var PLACES = 10;
+  var PLACES = 6;
   var $ = function (id) { return document.getElementById(id); };
   var fF = $('fFormule'), fD = $('fDate'), fH = $('fHeure'), fU = $('fDuree'),
       dispo = $('fDispo'), recap = $('fRecap'), err = $('fErr'), btn = $('fBtn');

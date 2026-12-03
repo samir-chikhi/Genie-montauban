@@ -1,8 +1,8 @@
 ---
-title: Activités & Actualités — Génie Montauban
-description: Petits-déjeuners thématiques, afterworks, conférences, ateliers… Découvrez toutes les activités et actualités du tiers-lieu Génie à Montauban.
+title: Agenda du Génie : ateliers et événements à Montauban
+description: Afterworks, cafés-débats, conférences, ateliers pour enfants et familles : l'agenda des activités du tiers-lieu Génie, à 200 m de la gare de Montauban.
 url: https://genie-montauban.fr/activites.html
-last_updated: 2026-11-04
+last_updated: 2026-12-03
 source: miroir markdown — version texte pour moteurs IA
 ---
 

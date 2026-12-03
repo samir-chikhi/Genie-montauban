@@ -1,8 +1,8 @@
 ---
-title: Associations à Montauban : salles gratuites et activités — Génie
-description: Associations de Montauban et du Tarn-et-Garonne : proposez vos ateliers et permanences au Génie. Salles gratuites pour les associations de Villebourbon et les syndicats, tarif adhérent pour les autres.
+title: Salles gratuites pour associations à Montauban — Génie
+description: Associations de Montauban : salles gratuites pour celles de Villebourbon et les syndicats, tarif adhérent pour les autres. Proposez vos ateliers au Génie.
 url: https://genie-montauban.fr/associations.html
-last_updated: 2026-11-02
+last_updated: 2026-12-03
 source: miroir markdown — version texte pour moteurs IA
 ---
 

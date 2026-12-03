@@ -1,8 +1,8 @@
 ---
-title: Location de bureau privé à Montauban, près de la gare — Génie
-description: Bureaux privés meublés de 12 à 24 m² à louer à Montauban (Tarn-et-Garonne), à 200 m de la gare : au mois, à l'année ou en bail 3/6/9, dès 216 €/mois. Visite en semaine.
+title: Bureau à louer à Montauban, meublé, dès 216 €/mois — Génie
+description: Bureaux meublés disponibles maintenant, à 200 m de la gare de Montauban. Au mois, sans long engagement ; fibre, eau et ménage inclus dans les charges. Visite en semaine.
 url: https://genie-montauban.fr/bureau-prive.html
-last_updated: 2026-11-26
+last_updated: 2026-12-03
 source: miroir markdown — version texte pour moteurs IA
 ---
 

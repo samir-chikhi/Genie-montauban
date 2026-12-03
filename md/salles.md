@@ -1,8 +1,8 @@
 ---
-title: Salle de réunion à Montauban, 4 à 40 personnes — Génie
-description: Salles de réunion et de formation à louer à Montauban (Tarn-et-Garonne), près de la gare : de 4 à 40 personnes, à l'heure dès 20 €, à la demi-journée ou à la journée. Réservation en ligne.
+title: Location salle de réunion Montauban, dès 20 €/h — Génie
+description: 5 salles de 4 à 40 personnes à 200 m de la gare de Montauban : écran ou vidéoprojecteur, paperboard, accès PMR. À l'heure, demi-journée ou journée, réservation en ligne.
 url: https://genie-montauban.fr/salles.html
-last_updated: 2026-11-26
+last_updated: 2026-12-03
 source: miroir markdown — version texte pour moteurs IA
 ---
 

@@ -25,8 +25,23 @@ procédures pas-à-pas quand une action lui revient.
   l'éditeur Apps Script et créé une **nouvelle version** du déploiement
   (Déployer → Gérer les déploiements → ✏️ → Nouvelle version). URL `/exec`
   stable, ne pas en créer une nouvelle.
+  Éditeur du projet : https://script.google.com/home/projects/1hp94h-HUso8eLuValPLHS993co3UO-GzzskUqu44yuE1ayO05Ta2i2Jo/edit
+  (`apps-script-switchbot.gs` y est le fichier **switchbot**).
 
 ## Points fragiles
+
+- **Cache des lectures (v87, déc. 2026)** : `getAll` (admin) et `GET_DISPO`
+  sont servis depuis CacheService, sous un numéro de version. Les écritures
+  passées par `doGet`/`doPost` invalident le cache automatiquement (bloc
+  `finally`). **Tout nouveau déclencheur ou outil d'éditeur qui écrit dans
+  `Reservations`, `Adhesions` ou `Config` doit appeler `donneesModifiees()`**,
+  sinon l'admin et les plannings restent jusqu'à 5 min en retard. Une action
+  API en lecture seule s'ajoute à `ACTIONS_LECTURE`.
+- **Un seul projet Apps Script et un seul déploiement actif** (`AKfycbyJ-Dk`).
+  Le 03/12/2026, d'anciens backends (« calendrier », « Backend Génie
+  Montauban ») avaient encore des URL publiques sans contrôle d'accès sur le
+  classeur de prod : archivés et mis à la corbeille. Ne jamais laisser un
+  ancien déploiement actif.
 
 - **Pages privées** en `noindex,nofollow` : `admin.html`, `mon-compte.html`,
   `crypto-session*.html`, `reunion-conseil-*.html`. Ne PAS les remettre dans

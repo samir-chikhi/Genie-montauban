@@ -1,8 +1,8 @@
 ---
-title: Tarifs — Génie Montauban | Tiers-Lieu ESS
-description: Grille tarifaire complète du tiers-lieu Génie Montauban : coworking, salles de réunion, bureaux privatifs, domiciliation. Tarifs adhérents, locataires, associations.
+title: Tarifs coworking, salles et bureaux à Montauban — Génie
+description: Tous les prix du Génie à Montauban : coworking dès 4 €/h, salles de réunion dès 20 €/h, bureaux privés, domiciliation. Tarifs adhérents et associations.
 url: https://genie-montauban.fr/tarifs.html
-last_updated: 2026-11-26
+last_updated: 2026-12-03
 source: miroir markdown — version texte pour moteurs IA
 ---
 

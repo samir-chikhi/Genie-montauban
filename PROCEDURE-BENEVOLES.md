@@ -10,7 +10,7 @@ Document interne (non publié sur le site). Aucun code ni mot de passe ici.
    2. Remplacer tout le contenu de l'éditeur par `apps-script.gs`, puis enregistrer.
    3. Déployer → Gérer les déploiements → ✏️ → **Nouvelle version** → Déployer.
       Ne pas créer un nouveau déploiement : l'URL `/exec` doit rester la même.
-3. **Créer les 3 comptes initiaux** (Loic, Andrea, Marcelle) : dans l'éditeur Apps Script, choisir la fonction `creerBenevolesInitiaux` dans la liste en haut, cliquer **Exécuter**, puis ouvrir **Journaux d'exécution** : un code par personne s'affiche. Les noter tout de suite (ils ne seront plus affichés) et les transmettre en privé. Relancer la fonction ne recrée pas un compte déjà actif.
+3. **Comptes bénévoles** : les 3 comptes initiaux (Loic, Andrea, Marcelle) ont été créés en septembre 2026. Pour en ajouter un, passer par le menu **Équipe et journal** de l'admin : le code personnel s'affiche une seule fois, le noter et le transmettre en privé.
 4. **Se connecter** sur `genie-montauban.fr/admin.html` : dans la liste, choisir « Moi — Samir (super admin) » + votre mot de passe actuel (inchangé). Les bénévoles choisissent leur prénom + leur code.
 5. Ensuite, pour ajouter ou retirer quelqu'un : menu **Équipe et journal**.
 6. Noter dans la fiche B « qui appeler en cas de doute » (nom + téléphone).

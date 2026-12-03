@@ -19,6 +19,8 @@ const sandbox = {
     getScriptCache: () => ({
       get: k => (k in cache ? cache[k] : null),
       put: (k, v) => { cache[k] = String(v); },
+      putAll: o => { Object.keys(o).forEach(k => { cache[k] = String(o[k]); }); },
+      getAll: ks => { const o = {}; ks.forEach(k => { if (k in cache) o[k] = cache[k]; }); return o; },
     }),
   },
   Utilities: {
@@ -26,6 +28,11 @@ const sandbox = {
     DigestAlgorithm: { SHA_256: 'SHA_256' },
     computeDigest: (_a, txt) => Array.from(crypto.createHash('sha256').update(String(txt)).digest()),
     sleep: () => {},
+    newBlob: (d) => { const b = Buffer.isBuffer(d) ? d : Buffer.from(Array.isArray(d) ? d : String(d)); return { getBytes: () => b, getDataAsString: () => b.toString('utf8') }; },
+    gzip: blob => ({ getBytes: () => require('zlib').gzipSync(blob.getBytes()) }),
+    ungzip: blob => { const b = require('zlib').gunzipSync(blob.getBytes()); return { getDataAsString: () => b.toString('utf8') }; },
+    base64Encode: b => Buffer.from(b).toString('base64'),
+    base64Decode: s => Buffer.from(s, 'base64'),
     formatDate: (d, _tz, f) => f.replace('yyyy', d.getFullYear()).replace('MM', String(d.getMonth() + 1).padStart(2, '0')).replace('dd', String(d.getDate()).padStart(2, '0')),
   },
   MailApp: { sendEmail: (...a) => mails.push(a), getRemainingDailyQuota: () => 100 },
@@ -254,5 +261,76 @@ t('une heure texte reste inchangée', sandbox.formaterHeure('14:30') === '14:30'
 t('relance de paiement refusée sans email',
   sandbox.relancerPaiement({ id: 'RSV-1' }).error === 'CHAMPS_MANQUANTS');
 
+// ── Cache des lectures (admin + disponibilités) ──
+console.log('\n--- Cache des lectures ---');
+{
+  let lectures = 0;
+  const lignes = [new Array(28).fill('titre')];
+  const ligne = (id, statut, esp, date, hd, hf) => {
+    const r = new Array(28).fill('');
+    r[0] = id; r[6] = esp; r[10] = date; r[11] = 'heure'; r[13] = hd; r[14] = hf; r[18] = statut;
+    return r;
+  };
+  lignes.push(ligne('R1', 'CONFIRME', 'Antoine Bourdelle', '2026-12-04', '09:00', '10:00'));
+  lignes.push(ligne('R0', 'ANNULE', 'Antoine Bourdelle', '2026-12-04', '11:00', '12:00'));
+  sandbox.SpreadsheetApp.openById = () => ({ getSheetByName: () => ({
+    getDataRange: () => ({ getValues: () => { lectures++; return lignes; } }) }) });
+  const jour = d => Object.values(d.occupations)[0]['2026-12-04'];
+  const d1 = sandbox.getDisponibilites({ dateDebut: '2026-12-04' });
+  const d2 = sandbox.getDisponibilites({ dateDebut: '2026-12-04' });
+  t('dispo : le 2e appel est servi par le cache', lectures === 1 && JSON.stringify(d1) === JSON.stringify(d2));
+  t('dispo : 9h-10h occupé, l\'annulée ignorée', JSON.stringify(jour(d1)) === '["09:00","09:30"]');
+  t('dispo : filtre de dates respecté',
+    Object.keys(sandbox.getDisponibilites({ dateDebut: '2026-12-05' }).occupations).length === 0);
+  lignes.push(ligne('R2', 'CONFIRME', 'Antoine Bourdelle', '2026-12-04', '14:00', '15:00'));
+  sandbox.donneesModifiees();
+  const d3 = sandbox.getDisponibilites({ dateDebut: '2026-12-04' });
+  t('dispo : une écriture invalide le cache', lectures === 2 && jour(d3).length === 4);
+  const avant = lectures;
+  sandbox.doGet({ parameter: { payload: JSON.stringify({ action: 'GET_PROFIL' }) } });
+  sandbox.getDisponibilites({ dateDebut: '2026-12-04' });
+  t('dispo : une simple lecture ne vide pas le cache', lectures === avant);
+  sandbox.doGet({ parameter: { payload: JSON.stringify({ action: 'RESERVER' }) } });
+  sandbox.getDisponibilites({ dateDebut: '2026-12-04' });
+  t('dispo : une réservation (même refusée) vide le cache', lectures === avant + 1);
+  const gros = { success: true, x: crypto.randomBytes(200000).toString('hex') };
+  sandbox.ecrireCache_('gros', gros);
+  t('cache : objet de plus de 100 Ko découpé puis relu à l\'identique',
+    JSON.stringify(sandbox.lireCache_('gros')) === JSON.stringify(gros) && Number(cache['gros']) > 1);
+  sandbox.SpreadsheetApp.openById = ancienSS;
+}
+
+
+// ── Statistiques (page admin + rapport du lundi) ──
+console.log('\n--- Statistiques ---');
+{
+  const now = new Date(2026, 11, 7, 8, 0);   // lundi 7 déc. 2026
+  const R = [
+    { id: 'A', statut: 'confirmed', espace: 'bourdelle', date: '2026-12-03', nbHeures: '2', montant: '90', participants: '8', createdAt: '2026-12-01T10:00:00', email: 'a@x.fr', heureDebut: '09:00' },
+    { id: 'A2', statut: 'confirmed', espace: 'bourdelle', date: '2026-12-03', nbHeures: '2', montant: '90', participants: '8', createdAt: '', email: 'a@x.fr', heureDebut: '09:00' },
+    { id: 'B', statut: 'confirmed', espace: 'rousseau', date: '2026-11-20', nbHeures: '4', montant: '15', participants: '1', options: '', email: 'b@x.fr' },
+    { id: 'C', statut: 'confirmed', espace: 'freinet', date: '2026-11-21', nbHeures: '3', montant: '150', options: 'Adhésion Génie (50€/an)', participants: '5', email: 'c@x.fr' },
+    { id: 'D', statut: 'cancelled', espace: 'freinet', date: '2026-12-02', nbHeures: '3', montant: '100', email: 'd@x.fr', createdAt: '2026-12-03T09:00:00' },
+    { id: 'E', statut: 'pending', espace: 'freinet', date: '2026-12-02', nbHeures: '3', montant: '100', email: 'e@x.fr' },
+    { id: 'F', statut: 'confirmed', espace: 'gouges', date: '2026-12-10', nbHeures: '1', montant: '30', participants: '2', email: 'f@x.fr' },
+    { id: 'G', statut: 'confirmed', espace: 'gouges', date: '2025-01-10', nbHeures: '1', montant: '30', email: 'g@x.fr' },
+  ];
+  const A = [{ statut: 'confirmed', date: String(new Date(2026, 11, 2, 15)) }, { statut: 'cancelled', date: '2026-12-02' }];
+  const V = [[new Date(2026, 11, 5, 10), 'bureaux', '', 'mobile'], [new Date(2026, 10, 2), '', '', 'ordinateur'], [new Date(2024, 0, 1), 'salon', '', 'mobile']];
+  const st = sandbox.statistiquesGenie_({ reservations: R, adhesions: A }, V, now);
+  const dec = st.mois[11], nov = st.mois[10];
+  t('stats : 12 mois, le dernier est le mois en cours', st.mois.length === 12 && dec.mois === '2026-12' && st.mois[0].mois === '2026-01');
+  t('stats : doublon strict compté une fois, annulée et en attente exclues', dec.locations === 2 && dec.annulations === 1);
+  t('stats : CA sans l\'adhésion prise avec la réservation, salles / coworking', nov.ca === 115 && nov.salles === 1 && nov.coworking === 1);
+  t('stats : heures et personnes accueillies', dec.heures === 3 && dec.personnes === 10);
+  t('stats : semaine = 7 derniers jours (locations, demandes, visites, adhésions, à venir)',
+    st.semaine.locations === 1 && st.semaine.demandes === 2 && st.semaine.visites === 1 && st.semaine.adhesions === 1 && st.semaine.aVenir === 1);
+  t('stats : visites par mois et par source (au-delà de 12 mois ignorées)',
+    dec.visites === 1 && dec.mobile === 1 && nov.visites === 1 && st.sources.direct === 1 && !st.sources.salon);
+  t('stats : par espace', st.parEspace.bourdelle.locations === 1 && st.parEspace.gouges.locations === 1);
+  const html = sandbox.rapportStatsHtml_(JSON.parse(JSON.stringify(st)));
+  t('rapport : HTML avec semaine, récap mensuel et graphiques',
+    /7 derniers jours/.test(html) && /capitulatif mensuel/.test(html) && /Visites du site par mois/.test(html) && !/undefined|NaN/.test(html));
+}
 console.log(`\n${ko === 0 ? 'TOUS LES TESTS PASSENT' : ko + ' TEST(S) EN ÉCHEC'}`);
 process.exit(ko === 0 ? 0 : 1);

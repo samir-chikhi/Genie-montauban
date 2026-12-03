@@ -83,7 +83,7 @@ const TARIFS = {
   montessori : { type:'salle',  capacite:1,  plein:{heure:20,demi:60,journee:100},  adherent:{heure:15,demi:45,journee:80},  locataire:{heure:10,demi:30,journee:70},  asso:{heure:0,demi:0,journee:0} },
   lavoisier  : { type:'salle',  capacite:1,  plein:{heure:30,demi:100,journee:180}, adherent:{heure:20,demi:60,journee:100}, locataire:{heure:15,demi:45,journee:80},  asso:{heure:0,demi:0,journee:0} },
   aristote   : { type:'nomade', capacite:1,  plein:{demi:18,journee:33,semaine:130,mois:280}, adherent:{demi:12,journee:22,semaine:90,mois:200}, locataire:{demi:12,journee:22,semaine:90,mois:200}, asso:{demi:0,journee:0,semaine:0,mois:0} },
-  rousseau   : { type:'nomade', capacite:20, plein:{demi:15,journee:26,semaine:90,mois:250},  adherent:{demi:10,journee:17,semaine:60,mois:180}, locataire:{demi:10,journee:17,semaine:60,mois:180}, asso:{demi:0,journee:0,semaine:0,mois:0} },
+  rousseau   : { type:'nomade', capacite:6,  plein:{demi:15,journee:26,semaine:90,mois:250},  adherent:{demi:10,journee:17,semaine:60,mois:180}, locataire:{demi:10,journee:17,semaine:60,mois:180}, asso:{demi:0,journee:0,semaine:0,mois:0} },
   michel     : { type:'salle',  capacite:1,  plein:{heure:30,demi:100,journee:180}, adherent:{heure:20,demi:60,journee:100}, locataire:{heure:15,demi:45,journee:80},  asso:{heure:0,demi:0,journee:0} },
 };
 
@@ -408,18 +408,6 @@ function equipeNomsPublic() {
     .map(function(id) { return { nom: eq[id].nom, role: eq[id].role }; }) };
 }
 
-// À exécuter UNE FOIS depuis l'éditeur Apps Script : crée Loic, Andrea et Marcelle
-// (accès Accueil) avec un code aléatoire chacun. Les codes s'affichent dans les
-// « Journaux d'exécution » et ne sont stockés nulle part en clair.
-// Relancer la fonction ne recrée pas un compte déjà actif.
-function creerBenevolesInitiaux() {
-  ['Loic', 'Andrea', 'Marcelle'].forEach(function(nom) {
-    var r = adminEquipeAjouter({ nom: nom, role: 'accueil' });
-    Logger.log(r.success ? nom + ' : ' + r.code : nom + ' : ' + r.error);
-  });
-  Logger.log('Notez chaque code maintenant et transmettez-le en privé. Il ne sera plus affiché.');
-}
-
 function adminEquipeAjouter(data) {
   var nom = String(data.nom || '').trim();
   if (!nom) return { success: false, error: 'Prénom obligatoire.' };
@@ -521,7 +509,7 @@ var PLAFOND_REMISE_ACCUEIL_PCT = 30;
 
 // Droits par action : true = tout membre connecté ; 'responsable' = réservé.
 var ACTIONS_ADMIN = {
-  addResa: true, updateResa: true, ADMIN_UPDATE_STATUS: true, ENVOYER_DOCUMENTS: true, CODE_VISITEUR: true,
+  addResa: true, updateResa: true, ADMIN_UPDATE_STATUS: true, ENVOYER_DOCUMENTS: true, RENVOYER_CODES: true, CODE_VISITEUR: true,
   deleteResa: 'responsable', saveConfig: 'responsable', INVITER_MEMBRES: 'responsable',
   EQUIPE_LISTE: 'responsable', EQUIPE_AJOUTER: 'responsable',
   EQUIPE_NOUVEAU_CODE: 'responsable', EQUIPE_RETIRER: 'responsable', JOURNAL: 'responsable'
@@ -558,6 +546,7 @@ function routeAdmin(data) {
     case 'ADMIN_UPDATE_STATUS': res = adminUpdateStatus(data);
       journaliser(qui, 'Statut ' + data.type, data.id, data.statut); break;
     case 'INVITER_MEMBRES': res = adminInviterMembres(data); break;
+    case 'RENVOYER_CODES': res = adminRenvoyerCodes(data, qui); break;
     case 'ENVOYER_DOCUMENTS': res = adminEnvoyerDocuments(data);
       journaliser(qui, 'Documents envoyés', data.id, ''); break;
     case 'EQUIPE_LISTE': res = adminEquipeListe(); break;
@@ -658,112 +647,6 @@ function definirMotDePasseAdmin() {
 }
 
 // ============================================================
-// REMÉDIATION D'URGENCE — À LANCER DEPUIS L'ÉDITEUR APPS SCRIPT
-// ============================================================
-// Le classeur a été partagé en « Tous les utilisateurs disposant du lien —
-// Lecteur » et son identifiant était en clair dans la page d'accueil :
-// n'importe qui pouvait lire Clients, Reservations, Adhesions, Tokens et
-// Config. Cette fonction coupe la fuite et invalide tout ce qui a pu être
-// recopié pendant l'exposition. Elle n'est volontairement PAS exposée par
-// doGet/doPost : elle ne se lance qu'à la main, depuis l'éditeur.
-//
-// Au premier lancement, Google demandera une autorisation supplémentaire
-// (accès Drive, nécessaire pour retirer le partage) : accepter.
-function urgenceCouperFuite() {
-  var rapport = [];
-
-  // 1. Retirer le partage public du classeur.
-  try {
-    DriveApp.getFileById(CONFIG.SPREADSHEET_ID)
-      .setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
-    rapport.push('OK  — Classeur repassé en privé (plus d\'accès « avec le lien »).');
-  } catch (err) {
-    // Cas courant : le manifeste du projet fige la liste des autorisations et
-    // n'inclut pas Drive, donc Apps Script refuse DriveApp même après
-    // réautorisation. Remède dans SECURITE-URGENCE-2026-09.md, §3.6.
-    rapport.push('ECHEC — Partage NON modifié (' + err.message + ').');
-    rapport.push('       → À FAIRE À LA MAIN, c\'est l\'action qui compte :');
-    rapport.push('         ouvrir le classeur → Partager → Accès général → « Restreint ».');
-  }
-
-  // 2. Purger les liens magiques : ceux en circulation ont pu être recopiés.
-  try {
-    var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
-    var tk = ss.getSheetByName('Tokens');
-    var supprimes = 0;
-    if (tk && tk.getLastRow() > 1) {
-      supprimes = tk.getLastRow() - 1;
-      tk.deleteRows(2, supprimes);
-    }
-    rapport.push('OK  — ' + supprimes + ' lien(s) magique(s) invalidé(s).');
-  } catch (err) {
-    rapport.push('ECHEC — Purge des jetons : ' + err.message);
-  }
-
-  // 3. Couper toutes les sessions ouvertes (admin et « Mon compte »).
-  try {
-    ecrireSessions({});
-    ecrireSessionsClient({});
-    rapport.push('OK  — Toutes les sessions admin et adhérents ont été fermées.');
-  } catch (err) {
-    rapport.push('ECHEC — Sessions : ' + err.message);
-  }
-
-  // 4. Nouveau mot de passe admin, rangé hors du classeur.
-  var mdp = '';
-  try {
-    mdp = genererMotDePasseAdmin();
-    rangerMotDePasseAdmin(mdp, SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID));
-    rapport.push('OK  — Nouveau mot de passe admin généré (voir plus bas).');
-  } catch (err) {
-    rapport.push('ECHEC — Mot de passe admin : ' + err.message);
-  }
-
-  var suite = '\n\nÀ vérifier ensuite à la main :\n'
-    + '- Classeur → Partager → Accès général doit afficher « Restreint ».\n'
-    + '- Fichier → Historique des versions : repérer d\'éventuelles consultations anormales.\n'
-    + '- Les adhérents devront redemander un lien de connexion (les anciens sont invalidés).';
-
-  // Le mot de passe part UNIQUEMENT par e-mail. Ni le journal d'exécution ni la
-  // valeur de retour ne le contiennent : ces deux-là finissent régulièrement
-  // copiés-collés dans une conversation ou un ticket.
-  var corps = 'Remédiation exécutée le ' + new Date().toLocaleString('fr-FR') + '\n\n'
-    + rapport.join('\n')
-    + (mdp ? '\n\nNOUVEAU MOT DE PASSE ADMIN :\n' + mdp
-           + '\n\nÀ ranger dans un gestionnaire de mots de passe, puis supprimer cet e-mail.\n'
-           + 'Ne jamais le recopier ailleurs (conversation, ticket, note partagée).' : '');
-  try { MailApp.sendEmail(CONFIG.EMAIL_ADMIN, 'Génie — Remédiation sécurité exécutée', corps); } catch (e) {}
-
-  var journal = 'Remédiation exécutée le ' + new Date().toLocaleString('fr-FR') + '\n\n'
-    + rapport.join('\n')
-    + (mdp ? '\n\nLe nouveau mot de passe admin a été envoyé à ' + CONFIG.EMAIL_ADMIN
-           + '\n(volontairement absent de ce journal : il est souvent recopié tel quel).' : '')
-    + suite;
-  Logger.log(journal);
-  return journal;
-}
-
-// Vérification rapide, sans rien modifier : le classeur est-il encore public ?
-function verifierPartageClasseur() {
-  try {
-    var f = DriveApp.getFileById(CONFIG.SPREADSHEET_ID);
-    var acces = String(f.getSharingAccess());
-    var ouvert = (acces === 'ANYONE' || acces === 'ANYONE_WITH_LINK');
-    Logger.log((ouvert ? 'DANGER — classeur PUBLIC (' : 'OK — classeur restreint (') + acces + ')');
-    return !ouvert;
-  } catch (err) {
-    Logger.log('Impossible de vérifier le partage : ' + err.message);
-    return null;
-  }
-}
-
-// À exécuter DEPUIS L'ÉDITEUR uniquement (tests/maintenance) :
-// crée une session admin et affiche le token dans le journal.
-function genererSessionAdminDepuisEditeur() {
-  Logger.log('Token de session admin (valable ' + CONFIG.SESSION_ADMIN_H + 'h) : ' + creerSessionAdmin());
-}
-
-// ============================================================
 // ESPACE MEMBRES — invitation depuis l'admin (sans passer par l'e-mail de Supabase)
 // Demande une propriété du script : SUPABASE_SERVICE_KEY (clé « secret » du projet
 // Supabase thlppdjdepvgkislacel). Jamais dans le dépôt. Le lien est généré côté
@@ -840,8 +723,9 @@ function genererLienMembre_(email, type, cle) {
 // POINT D'ENTRÉE POST
 // ============================================================
 function doPost(e) {
+  var data = null;
   try {
-    const data = JSON.parse(e.postData.contents);
+    data = JSON.parse(e.postData.contents);
     // Notification HelloAsso : pas de champ "action", mais un "eventType".
     // HelloAsso ne signe pas ses notifications : on exige un secret partagé
     // dans l'URL de notification, sans quoi n'importe qui pourrait déclarer
@@ -873,13 +757,16 @@ function doPost(e) {
       case 'saveConfig': return ok(routeAdmin(data));
       case 'ADMIN_LOGIN': return ok(adminLogin(data));
       case 'EQUIPE_LISTE': case 'EQUIPE_AJOUTER': case 'EQUIPE_NOUVEAU_CODE': case 'EQUIPE_RETIRER': case 'JOURNAL': return ok(routeAdmin(data));
-      case 'ADMIN_UPDATE_STATUS': case 'ENVOYER_DOCUMENTS': case 'CODE_VISITEUR': return ok(routeAdmin(data));
+      case 'ADMIN_UPDATE_STATUS': case 'ENVOYER_DOCUMENTS': case 'RENVOYER_CODES': case 'CODE_VISITEUR': return ok(routeAdmin(data));
       case 'INVITER_MEMBRES': return ok(routeAdmin(data));
       default: return ok({ success: false, error: 'Action inconnue: ' + data.action });
     }
   } catch (err) {
     logErreur('doPost', err);
     return ok({ success: false, error: err.message });
+  } finally {
+    // Webhooks HelloAsso/Stripe et écritures : invalide le cache des lectures.
+    if (!(data && ACTIONS_LECTURE[data.action])) donneesModifiees();
   }
 }
 
@@ -887,12 +774,14 @@ function doPost(e) {
 // POINT D'ENTRÉE GET
 // ============================================================
 function doGet(e) {
+  var ecriture = false;
   try {
     const a = e.parameter.action || '';
     // Liens ACCEPTER / REFUSER des e-mails de demande (apps-script-aiguillage.gs)
-    if (a === 'DECISION' && typeof decisionDemande === 'function') return decisionDemande(e.parameter);
-    if (a === 'RC' && typeof pageRC === 'function') return pageRC(e.parameter);
-    if (a === 'IDV' && typeof pageIdentiteVerifiee === 'function') return pageIdentiteVerifiee(e.parameter);
+    // (ces trois pages écrivent dans le classeur : le cache est invalidé dans le finally)
+    if (a === 'DECISION' && typeof decisionDemande === 'function') { ecriture = true; return decisionDemande(e.parameter); }
+    if (a === 'RC' && typeof pageRC === 'function') { ecriture = true; return pageRC(e.parameter); }
+    if (a === 'IDV' && typeof pageIdentiteVerifiee === 'function') { ecriture = true; return pageIdentiteVerifiee(e.parameter); }
     if (a === 'GET_DISPO')         return ok(getDisponibilites(e.parameter));
     if (a === 'GET_RESERVATIONS')  return ok(getReservations(e.parameter));
     if (a === 'VALIDER_TOKEN')     return ok(validerToken(e.parameter));
@@ -900,14 +789,17 @@ function doGet(e) {
     if (a === 'EQUIPE_NOMS')       return ok(equipeNomsPublic());
     // ── Lectures admin : session vérifiée côté serveur ──
     if (a === 'getAll' || a === 'ADMIN_GET_ALL')
-      return ok(requireAdmin(e.parameter) || adminGetAll());
+      return ok(requireAdmin(e.parameter) || adminGetAll(e.parameter));
     if (a === 'getCalendar')
       return ok(requireAdmin(e.parameter) || getCalendarEvents(e.parameter));
-    if (a === 'syncFromCal')
+    if (a === 'syncFromCal') {
+      ecriture = true;
       return ok(requireAdmin(e.parameter) || syncFromCal(e.parameter));
+    }
 
     if (e.parameter.payload) {
       var data = JSON.parse(e.parameter.payload);
+      ecriture = !ACTIONS_LECTURE[data.action];
       switch (data.action) {
         case 'RESERVER':            return ok(creerReservation(data));
         case 'RELANCER_PAIEMENT':   return ok(relancerPaiement(data));
@@ -922,7 +814,7 @@ function doGet(e) {
         case 'deleteResa': return ok(routeAdmin(data));
         case 'ADMIN_LOGIN': return ok(adminLogin(data));
         case 'EQUIPE_LISTE': case 'EQUIPE_AJOUTER': case 'EQUIPE_NOUVEAU_CODE': case 'EQUIPE_RETIRER': case 'JOURNAL': return ok(routeAdmin(data));
-        case 'ADMIN_UPDATE_STATUS': case 'ENVOYER_DOCUMENTS': case 'CODE_VISITEUR': return ok(routeAdmin(data));
+        case 'ADMIN_UPDATE_STATUS': case 'ENVOYER_DOCUMENTS': case 'RENVOYER_CODES': case 'CODE_VISITEUR': return ok(routeAdmin(data));
         case 'INVITER_MEMBRES': return ok(routeAdmin(data));
         case 'saveConfig': return ok(routeAdmin(data));
         case 'GET_RESERVATIONS_CLIENT': return ok(getReservationsClient(data));
@@ -934,6 +826,10 @@ function doGet(e) {
   } catch (err) {
     logErreur('doGet', err);
     return ok({ success: false, error: err.message });
+  } finally {
+    // Après l'écriture (le return est déjà évalué) : l'admin et les
+    // disponibilités ne resservent pas une version périmée.
+    if (ecriture) donneesModifiees();
   }
 }
 
@@ -941,6 +837,77 @@ function ok(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
 }
+
+// ============================================================
+// CACHE DES LECTURES (admin + disponibilités)
+// ============================================================
+// Lire tout l'onglet Reservations coûte 1 à 3 s à chaque appel. Le résultat
+// est gardé en cache (CacheService) sous une clé qui contient un numéro de
+// version des données : toute écriture passée par l'API ou par un
+// déclencheur appelle donneesModifiees(), ce qui change la version et rend
+// l'ancien cache inutilisable. Une modification faite à la main dans le
+// classeur est vue au plus tard après CACHE_LECTURES_S secondes (ou tout de
+// suite avec le bouton « Actualiser » de l'admin).
+// Aucun risque de double réservation : creerReservation() relit toujours
+// le classeur avant d'accepter un créneau.
+var CACHE_LECTURES_S = 300;
+var CACHE_MORCEAU = 90000;   // un élément de cache est limité à 100 Ko
+
+function versionDonnees_() {
+  return CacheService.getScriptCache().get('DATA_V') || '0';
+}
+
+function donneesModifiees() {
+  try { CacheService.getScriptCache().put('DATA_V', Date.now().toString(36) + Math.random().toString(36).slice(2, 6), 21600); } catch (e) {}
+}
+
+// Le JSON est compressé puis découpé en morceaux de 90 Ko.
+function ecrireCache_(cle, obj) {
+  try {
+    var b64 = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(JSON.stringify(obj))).getBytes());
+    var morceaux = {};
+    var n = Math.ceil(b64.length / CACHE_MORCEAU);
+    for (var i = 0; i < n; i++) morceaux[cle + '#' + i] = b64.substr(i * CACHE_MORCEAU, CACHE_MORCEAU);
+    morceaux[cle] = String(n);
+    CacheService.getScriptCache().putAll(morceaux, CACHE_LECTURES_S);
+  } catch (e) { Logger.log('Cache non écrit (' + cle + ') : ' + e.message); }
+}
+
+function lireCache_(cle) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var n = parseInt(cache.get(cle), 10);
+    if (!n) return null;
+    var cles = [];
+    for (var i = 0; i < n; i++) cles.push(cle + '#' + i);
+    var morceaux = cache.getAll(cles);
+    var b64 = '';
+    for (var j = 0; j < n; j++) {
+      if (!morceaux[cles[j]]) return null;
+      b64 += morceaux[cles[j]];
+    }
+    var blob = Utilities.newBlob(Utilities.base64Decode(b64), 'application/x-gzip');
+    return JSON.parse(Utilities.ungzip(blob).getDataAsString());
+  } catch (e) { return null; }
+}
+
+// Renvoie la valeur en cache pour (nom, version courante), sinon la calcule.
+// Un résultat { success: false } n'est jamais mis en cache.
+function enCache_(nom, calculer) {
+  var cle = nom + '@' + versionDonnees_();
+  var valeur = lireCache_(cle);
+  if (valeur) return valeur;
+  valeur = calculer();
+  if (valeur && valeur.success !== false) ecrireCache_(cle, valeur);
+  return valeur;
+}
+
+// Actions de l'API qui ne modifient ni Reservations, ni Adhesions, ni Config.
+var ACTIONS_LECTURE = {
+  GET_PROFIL: 1, GET_RESERVATIONS_CLIENT: 1, GET_TARIFS_NEGOCIES: 1,
+  EQUIPE_LISTE: 1, JOURNAL: 1, ADMIN_LOGIN: 1, DEMANDER_LIEN: 1,
+  SALON_VISITE: 1, SALON_RAPPEL: 1
+};
 
 // ============================================================
 // EMAIL SÉCURISÉ — identique v4.2
@@ -1214,10 +1181,22 @@ function dateISO(v) {
   return String(v || '').split('T')[0].trim();
 }
 
-// Nombre de réservations actives qui chevauchent [debMin, finMin[
-// sur le même espace et la même date (Sheets + Google Calendar — ajout du 15/09)
+// Nombre de places occupées au plus fort du créneau [debMin, finMin[ sur le même
+// espace et la même date (Sheets + Google Calendar — ajout du 15/09)
 function compterChevauchements(rows, cle, dateStr, debMin, finMin, emailExclu) {
-  return listerChevauchements(rows, cle, dateStr, debMin, finMin, { email: emailExclu }).length;
+  return listerChevauchements(rows, cle, dateStr, debMin, finMin, { email: emailExclu }).places;
+}
+
+// Maximum de personnes présentes EN MÊME TEMPS : deux réservations qui se
+// suivent (matin puis après-midi) n'occupent pas deux places à la fois.
+function picOccupation(plages, debMin) {
+  var pic = 0;
+  plages.forEach(function(p) {
+    var t = Math.max(p.d, debMin);
+    var n = plages.reduce(function(s, q) { return q.d <= t && t < q.f ? s + q.n : s; }, 0);
+    if (n > pic) pic = n;
+  });
+  return pic;
 }
 
 // Plage [début, fin[ d'une réservation, en minutes depuis minuit. Une location
@@ -1238,7 +1217,7 @@ function plageLigne(typeDuree, heureDebut, heureFin) {
 //   site, la réservation en cours de modification dans l'admin).
 function listerChevauchements(rows, cle, dateStr, debMin, finMin, exclu) {
   var pris = [];
-  var n = 0;
+  var plages = [];
   exclu = exclu || {};
 
   // ── 1. Compter les réservations Sheets (statut actif) ──
@@ -1252,6 +1231,7 @@ function listerChevauchements(rows, cle, dateStr, debMin, finMin, exclu) {
     var pl = plageLigne(rows[i][11], rows[i][13], rows[i][14]);
     var d = pl[0], f = pl[1];
     if (debMin < f && finMin > d) {
+      plages.push({ d: d, f: f, n: Math.max(1, parseInt(rows[i][19], 10) || 1) });
       pris.push(String((rows[i][1] || '') + ' ' + (rows[i][2] || rows[i][3] || '')).trim() +
         ' (' + rows[i][0] + ', ' + pad(Math.floor(d / 60)) + ':' + pad(d % 60) + '→' +
         pad(Math.floor(f / 60) % 24) + ':' + pad(f % 60) + ')');
@@ -1283,13 +1263,17 @@ function listerChevauchements(rows, cle, dateStr, debMin, finMin, exclu) {
         var evFinMin = evEnd.getHours() * 60 + evEnd.getMinutes();
 
         if (ev.isAllDayEvent && ev.isAllDayEvent()) { evDebMin = 0; evFinMin = 1440; }
-        if (debMin < evFinMin && finMin > evDebMin) pris.push('agenda : « ' + ev.getTitle() + ' »');
+        if (debMin < evFinMin && finMin > evDebMin) {
+          plages.push({ d: evDebMin, f: evFinMin, n: 1 });
+          pris.push('agenda : « ' + ev.getTitle() + ' »');
+        }
       });
     }
   } catch (eCalCheck) {
     Logger.log('⚠️ Vérification Calendar échouée (ignorée) : ' + eCalCheck.message);
   }
 
+  pris.places = picOccupation(plages, debMin);
   return pris;
 }
 
@@ -1305,7 +1289,11 @@ function refusSiCreneauPris(rows, resa) {
   if (!cle || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
   var p = plageLigne(resa.typeDuree, resa.heureDebut, resa.heureFin);
   var pris = listerChevauchements(rows, cle, dateStr, p[0], p[1], { id: resa.id });
-  if (pris.length < TARIFS[cle].capacite) return null;
+  // Salle (capacité 1) : occupée dès qu'il y a une réservation. Espace partagé :
+  // on additionne les personnes, celles de la demande comprises.
+  var capacite = TARIFS[cle].capacite;
+  var demandes = capacite > 1 ? Math.max(1, parseInt(resa.participants, 10) || 1) : 1;
+  if (!pris.places || pris.places + demandes <= capacite) return null;
   return { success: false, code: 'CRENEAU_OCCUPE', conflits: pris,
            error: 'Créneau déjà pris — ' + (resa.nomEspace || resa.espace) + ' le ' +
                   formaterDate(dateStr) + ' : ' + pris.slice(0, 3).join(' ; ') };
@@ -1516,7 +1504,7 @@ function creerReservation(data) {
 // stripeWebhook() repère ensuite cette ligne, la passe en CONFIRME et envoie
 // au client la date, l'heure et les codes. Sans paiement, le créneau est
 // libéré par libererCreneauxExpires().
-const ESCALE_PLACES = 10;
+const ESCALE_PLACES = 6; // = TARIFS.rousseau.capacite (open space L'Escale)
 const ESCALE_PRIX_HEURE = 4, ESCALE_PRIX_DEMI = 9, ESCALE_PRIX_JOUR = 15;
 
 // Horaires d'ouverture (minutes depuis minuit) ; null = fermé
@@ -1635,35 +1623,49 @@ function getReservationsClient(data) {
 // ============================================================
 // DISPONIBILITÉS
 // ============================================================
-function getDisponibilites(params) {
-  try {
-    const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
-    const rows = ss.getSheetByName('Reservations').getDataRange().getValues();
-    const espace = params.espace || '';
-    const dateDebut = params.dateDebut || '';
-    const dateFin = params.dateFin || dateDebut;
+// Toutes les occupations (hors annulées), par espace puis par date ISO :
+// { gouges: { '2026-12-04': ['09:00', '09:30', …] } }. Mis en cache.
+function indexOccupations_() {
+  return enCache_('occup', function() {
+    const rows = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID)
+      .getSheetByName('Reservations').getDataRange().getValues();
     const occup = {};
     for (let i = 1; i < rows.length; i++) {
       const row = rows[i];
-      // Nouveau schéma : statut col18, espace col6, date col10, hdebut col13, hfin col14
+      // statut col18, espace col6, date col10, typeDuree col11, hdebut col13, hfin col14
       const statut = String(row[18] || '');
       if (statut === 'ANNULE' || statut === 'cancelled') continue;
       // Clé normalisée ('Olympe de Gouges', 'olympe' → 'gouges') : c'est la
       // clé qu'attend reservation.html, et la même que compterChevauchements.
       const esp = cleEspaceRow(row) || String(row[6] || '');
       const dat = dateISO(row[10]);  // robuste (cellule Date ou texte)
-      if (espace && esp !== espace) continue;
-      if (dat < dateDebut || dat > dateFin) continue;
+      if (!dat) continue;
       if (!occup[esp]) occup[esp] = {};
       if (!occup[esp][dat]) occup[esp][dat] = [];
       const plage = plageLigne(row[11], row[13], row[14]);   // même règle que le contrôle de conflit
-      let cur = plage[0];
-      const end = plage[1];
-      while (cur < end) {
+      for (let cur = plage[0]; cur < plage[1]; cur += 30) {
         occup[esp][dat].push(pad(Math.floor(cur / 60)) + ':' + pad(cur % 60));
-        cur += 30;
       }
     }
+    return { success: true, occupations: occup };
+  });
+}
+
+function getDisponibilites(params) {
+  try {
+    const espace = params.espace || '';
+    const dateDebut = params.dateDebut || '';
+    const dateFin = params.dateFin || dateDebut;
+    const tout = indexOccupations_().occupations || {};
+    const occup = {};
+    Object.keys(tout).forEach(function(esp) {
+      if (espace && esp !== espace) return;
+      Object.keys(tout[esp]).forEach(function(dat) {
+        if (dat < dateDebut || dat > dateFin) return;
+        if (!occup[esp]) occup[esp] = {};
+        occup[esp][dat] = tout[esp][dat];
+      });
+    });
     return { success: true, occupations: occup };
   } catch (err) {
     logErreur('getDisponibilites', err);
@@ -2618,6 +2620,43 @@ function envoyerDocumentsReservation(sheet, ligne, opts) {
 }
 
 // Admin — bouton « Documents » : (r)envoie facture + convention au client.
+// Renvoie au client UNIQUEMENT ses codes d'accès (ni facture ni lien de paiement).
+// Réservations confirmées et pas encore terminées. Le code personnel existant
+// est réutilisé : le renvoi n'en crée pas un second.
+function adminRenvoyerCodes(data, qui) {
+  try {
+    const rows = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName('Reservations').getDataRange().getValues();
+    const row = rows.slice(1).filter(function(r) { return String(r[0]) === String(data.id); })[0];
+    if (!row) return { success: false, error: 'ID non trouvé : ' + data.id };
+    if (String(row[18]) !== 'CONFIRME') return { success: false, error: 'La réservation doit être confirmée.' };
+    const email = String(row[3] || '').trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { success: false, error: 'Adresse e-mail du client absente ou invalide.' };
+    const fen = sbFenetre(row);
+    if (!fen || fen[1].getTime() < Date.now()) return { success: false, error: 'Ce créneau est terminé.' };
+
+    var acces = '';
+    if (sbActif()) acces = sbTexteAcces(row);
+    else {
+      const p = PropertiesService.getScriptProperties();
+      const rue = p.getProperty('ESCALE_CODE_PORTE_RUE'), inte = p.getProperty('ESCALE_CODE_PORTE_INT');
+      if (rue && inte) acces = '\n🔑 ACCÈS :\n   – Porte de rue     : ' + rue + '\n   – Porte intérieure : ' + inte + '\n';
+    }
+    if (!acces) return { success: false, error: 'Code indisponible (boîtier SwitchBot hors ligne ?). Rien n\'a été envoyé.' };
+
+    const date = formaterDate(dateISO(row[10]));
+    const envoye = envoyerEmailSafe(email, '🔑 Vos codes d\'accès au Génie — ' + date,
+      'Bonjour ' + (row[1] || row[2] || '') + ',\n\nVoici à nouveau vos accès pour votre réservation du ' + date
+      + ' (' + row[7] + ').\n' + acces + '\nUne question : ' + CONFIG.TEL + '\n\n' + CONFIG.NOM_LIEU + ' · ' + CONFIG.ADRESSE,
+      { name: CONFIG.NOM_LIEU });
+    if (!envoye) return { success: false, error: 'E-mail non parti. Réessayez plus tard.' };
+    journaliser(qui, 'Codes renvoyés', data.id, email);
+    return { success: true, ok: true };
+  } catch (err) {
+    logErreur('adminRenvoyerCodes', err);
+    return { success: false, error: 'ERREUR_SERVEUR', message: err.message };
+  }
+}
+
 function adminEnvoyerDocuments(data) {
   try {
     const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName('Reservations');
@@ -2681,7 +2720,10 @@ function libererCreneauxExpires() {
         + CONFIG.URL_SITE + '/reservation.html\nUne question ? ' + CONFIG.TEL + '\n\n' + CONFIG.NOM_LIEU);
       n++;
     }
-    if (n) logErreur('libererCreneauxExpires', new Error(n + ' creneau(x) libere(s)'));
+    if (n) {
+      donneesModifiees();
+      logErreur('libererCreneauxExpires', new Error(n + ' creneau(x) libere(s)'));
+    }
     return { success: true, liberes: n };
   } catch (err) {
     logErreur('libererCreneauxExpires', err);
@@ -2698,7 +2740,13 @@ function installerDeclencheurs() {
   return 'Declencheur installe : liberation des creneaux impayes toutes les 10 min.';
 }
 
-function adminGetAll() {
+// params.fresh = '1' (bouton « Actualiser ») : relit le classeur sans cache.
+function adminGetAll(params) {
+  if (params && params.fresh) donneesModifiees();
+  return enCache_('getAll', adminGetAllSansCache_);
+}
+
+function adminGetAllSansCache_() {
   try {
     const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
     let resSheet = ss.getSheetByName('Reservations');
@@ -2859,9 +2907,13 @@ function adminGetAll() {
     }
 
     const cfg = lireConfig(ss);
+    // Page « Statistiques » de l'admin (une panne ici ne bloque pas l'admin)
+    var stats = null;
+    try { stats = statistiquesGenie_({ reservations: reservations, adhesions: adhesions }, lireVisitesSite_(ss)); }
+    catch (eStats) { logErreur('statistiquesGenie_', eStats); }
     // L'URL du classeur n'est plus écrite en dur dans admin.html (page servie
     // publiquement) : elle ne descend qu'avec une session admin valide.
-    return { success: true, reservations: reservations, adhesions: adhesions, config: cfg,
+    return { success: true, reservations: reservations, adhesions: adhesions, config: cfg, stats: stats,
              sheetUrl: 'https://docs.google.com/spreadsheets/d/' + CONFIG.SPREADSHEET_ID + '/edit' };
   } catch (err) {
     logErreur('adminGetAll', err);
@@ -3429,6 +3481,70 @@ function verifierNouvelAvis() {
 }
 
 // ============================================================
+// QUESTIONNAIRE — le lendemain de chaque réservation confirmée
+// ============================================================
+// Une demande au maximum par personne tous les 90 jours. La trace des envois
+// (empreinte courte de l'adresse + date) est dans les Propriétés du script.
+// Installation : exécuter UNE FOIS installerQuestionnaire() dans l'éditeur.
+// Essai sans envoi : simulerQuestionnaire().
+const URL_QUESTIONNAIRE = 'https://g.page/r/CcmvPTVsp0TWEBM/review';
+const QUESTIONNAIRE_DELAI_J = 90;
+
+function installerQuestionnaire() {
+  ScriptApp.getProjectTriggers().forEach(function(t) {
+    if (t.getHandlerFunction() === 'envoyerQuestionnaires') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('envoyerQuestionnaires').timeBased().everyDays(1).atHour(10).create();
+  Logger.log('OK — questionnaire envoyé chaque jour vers 10h aux réservations de la veille.');
+}
+
+function simulerQuestionnaire() { envoyerQuestionnaires({ simulation: true }); }
+
+function envoyerQuestionnaires(opts) {
+  const simulation = !!(opts && opts.simulation === true);
+  const tz = 'Europe/Paris';
+  const jour = function(d) { return Utilities.formatDate(d, tz, 'yyyy-MM-dd'); };
+  const maintenant = Date.now();
+  const hier = jour(new Date(maintenant - 86400000));
+  const limite = jour(new Date(maintenant - QUESTIONNAIRE_DELAI_J * 86400000));
+  const props = PropertiesService.getScriptProperties();
+  var envoyes = {};
+  try { envoyes = JSON.parse(props.getProperty('QUESTIONNAIRES_ENVOYES') || '{}'); } catch (e) {}
+  Object.keys(envoyes).forEach(function(k) { if (envoyes[k] <= limite) delete envoyes[k]; });
+
+  const rows = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName('Reservations').getDataRange().getValues();
+  var n = 0;
+  rows.slice(1).forEach(function(row) {
+    try {
+      const statut = String(row[18]);
+      if (statut !== 'CONFIRME' && statut !== 'TERMINE') return;
+      if (String(row[11]) === 'forfait') return;           // carnet : pas de date de venue
+      const email = String(row[3] || '').trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email === String(CONFIG.EMAIL_ADMIN).toLowerCase()) return;
+      const fen = sbFenetre(row);                          // [début, fin] : on part de la FIN
+      if (!fen || jour(fen[1]) !== hier) return;
+      const cle = hashSha256(email).substring(0, 12);
+      if (envoyes[cle]) return;
+      if (simulation) { Logger.log('SIMULATION — recevrait le questionnaire : ' + email); envoyes[cle] = hier; n++; return; }
+      const ok = envoyerEmailSafe(email, 'Comment s\'est passée votre venue au Génie ?',
+        'Bonjour ' + (row[1] || row[2] || '') + ',\n\n'
+        + 'Merci pour votre venue au Génie.\n\n'
+        + 'Votre avis sur Google nous aide à faire connaître et à améliorer le lieu : deux minutes suffisent.\n'
+        + URL_QUESTIONNAIRE + '\n\n'
+        + 'Répondre est facultatif.\n\n'
+        + 'À bientôt,\n' + CONFIG.NOM_LIEU + ' · ' + CONFIG.TEL,
+        { name: CONFIG.NOM_LIEU });
+      if (ok) {
+        envoyes[cle] = jour(new Date(maintenant)); n++;
+        props.setProperty('QUESTIONNAIRES_ENVOYES', JSON.stringify(envoyes));
+      }
+    } catch (e) { logErreur('envoyerQuestionnaires ' + row[0], e); }
+  });
+  if (!simulation) props.setProperty('QUESTIONNAIRES_ENVOYES', JSON.stringify(envoyes));
+  Logger.log((simulation ? 'Simulation : ' : 'Questionnaires envoyés : ') + n);
+}
+
+// ============================================================
 // HELPERS — identiques v4.2
 // ============================================================
 function pad(n) { return String(n).padStart(2, '0'); }
@@ -3527,6 +3643,10 @@ function checkSante() {
     Logger.log('❌ checkSante ERREUR : ' + err.message);
     try { MailApp.sendEmail(CONFIG.EMAIL_ADMIN, '❌ Génie — Erreur bilan santé', err.message); } catch(e2) {}
   }
+  // Le lundi : rapport statistique de la semaine + récapitulatif mensuel
+  if (now.getDay() === 1) {
+    try { envoyerRapportHebdo(); } catch (eR) { logErreur('envoyerRapportHebdo', eR); }
+  }
 }
 
 function nettoyerTokens() {
@@ -3573,206 +3693,6 @@ function alerterResasBloquees() {
   } catch (err) { logErreur('alerterResasBloquees', err); }
 }
 
-// ============================================================
-// TEST SYSTÈME
-// ============================================================
-function testSysteme() {
-  Logger.log('=== TEST SYSTÈME GÉNIE v4.3 ===');
-  try {
-    var ss      = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
-    var feuilles = ss.getSheets().map(function(s) { return s.getName(); });
-    Logger.log('✅ Spreadsheet OK — Feuilles : ' + feuilles.join(', '));
-    Logger.log('✅ Quota email : ' + MailApp.getRemainingDailyQuota() + ' restants');
-    var cal = CalendarApp.getCalendarById(CONFIG.CALENDAR_ID);
-    Logger.log(cal ? '✅ Agenda OK : ' + cal.getName() : '⚠️ Agenda introuvable : ' + CONFIG.CALENDAR_ID);
-    ['Clients','Tokens','Reservations','Adhesions','Config','Avis_Qualite'].forEach(function(nom) {
-      var s = ss.getSheetByName(nom);
-      Logger.log(s ? '✅ "' + nom + '" (' + Math.max(0,s.getLastRow()-1) + ' lignes)' : '❌ "' + nom + '" MANQUANT');
-    });
-    var props = PropertiesService.getScriptProperties();
-    Logger.log(props.getProperty('ADMIN_PASSWORD_HASH') && props.getProperty('ADMIN_PASSWORD_SALT')
-      ? '✅ Hash admin OK (Propriétés du script, salé)'
-      : '❌ Hash admin MANQUANT — lancer definirMotDePasseAdmin()');
-    var cfg = ss.getSheetByName('Config');
-    var resteDansClasseur = cfg && cfg.getDataRange().getValues()
-      .some(function(r){ return r[0] === 'ADMIN_PASSWORD_HASH'; });
-    Logger.log(resteDansClasseur
-      ? '⚠️ Un hash admin traîne encore dans la feuille Config — lancer definirMotDePasseAdmin()'
-      : '✅ Aucun secret dans la feuille Config');
-    Logger.log('=== FIN TEST ===');
-  } catch (err) {
-    Logger.log('❌ ERREUR : ' + err.message);
-  }
-}
-
-// ============================================================
-// MIGRATION SHEET v2 — Écriture directe des données corrigées
-// Basé sur analyse complète de chaque ligne (06/06/2026)
-// Exécuter UNE SEULE FOIS puis supprimer cette fonction.
-// ============================================================
-function migrateReservations() {
-  var ss    = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
-  var sheet = ss.getSheetByName('Reservations');
-
-  // ── Données 100% corrigées — analyse ligne par ligne du 06/06/2026 ──
-  // Colonnes : id | prenom | nom | email | tel | orga | espace | nomEspace |
-  //            usage | profil | date | typeDuree | nbHeures | heureDebut |
-  //            heureFin | montant | montantBase | options | statut |
-  //            participants | objet | createdAt | updatedAt | calendarEventId
-  var data = [
-    // ── EN-TÊTES ──
-    ['id','prenom','nom','email','tel','orga','espace','nomEspace','usage','profil',
-     'date','typeDuree','nbHeures','heureDebut','heureFin','montant','montantBase',
-     'options','statut','participants','objet','createdAt','updatedAt','calendarEventId'],
-
-    // ── L01 : Marcelle — Bourdelle — 03/06/2026 (données v4.3 OK) ──
-    ['GEN-MO1L3WA6','Marcelle','','marcelle.naany@gmail.com','0767682102','LE GENIE',
-     'bourdelle','Antoine Bourdelle','reservation-publique','asso',
-     '2026-06-03','demi','4','18:50','22:50','0','0','','CONFIRME','1','',
-     '2026-04-16T14:38:26.094Z','2026-04-17T06:56:48.194Z',
-     '27jp1emh6mq7pokchjeciqt6lc@google.com'],
-
-    // ── L02 : Andrea — Bourdelle — 20/05/2026 (données v4.3 OK) ──
-    ['GEN-MO2PL320','Andrea','','andrea.caro@boutdunez.fr','650488553',
-     'Compagnie du Bout Du nez','bourdelle','Antoine Bourdelle',
-     'reservation-publique','asso','2026-05-20','journee','9','08:50','17:50',
-     '0','0','','CONFIRME','1','',
-     '2026-04-17T09:31:32.664Z','2026-04-17T09:33:04.600Z',
-     's5n5nsnujs9qltht5o1ntg6qe8@google.com'],
-
-    // ── L03 : Augustin — Aristote (colonnes décalées reconstituées, date inconnue) ──
-    ['GEN-MONBPYEJ','Augustin','','anaisreflexologue82@gmail.com','646015367',
-     'Entreprise en cours de création','aristote','Aristote','reunion','plein',
-     '','demi','4','10:05','14:05','12','12','','CONFIRME','1','','','',''],
-
-    // ── L04 : connaissance — Freinet (colonnes décalées reconstituées, date inconnue) ──
-    ['RSV-MOZLZRKO','connaissance','','actresorerie.toulouse@gmail.com','',
-     'antre-connaissance','freinet','Célestin Freinet','reunion','locataire',
-     '','heure','1','10:00','11:00','20','20','','CONFIRME','1','','','',''],
-
-    // ── L05 : connaissance — Freinet (colonnes décalées reconstituées, date inconnue) ──
-    ['RSV-MOZM3W3N','connaissance','','actresorerie.toulouse@gmail.com','',
-     'antre connaissance','freinet','Célestin Freinet','reunion','locataire',
-     '','heure','1','10:00','11:00','20','20','','CONFIRME','1','','','',''],
-
-    // ── L06 : CONNAISSANCE — Freinet (colonnes décalées reconstituées, date inconnue) ──
-    ['RSV-MOZM56KD','CONNAISSANCE','','actresorerie.toulouse@gmail.com','',
-     '','freinet','Célestin Freinet','reunion','locataire',
-     '','heure','1','10:00','11:00','20','20','','CONFIRME','1','','','',''],
-
-    // ── L07 : FNE82/Enercit — Bourdelle (import Calendar, date inconnue) ──
-    ['CAL-MPCGGZQJ','FNE82/Enercit','','','','FNE82/Enercit',
-     'bourdelle','Antoine Bourdelle','reunion','locataire',
-     '','journee','8','09:00','17:00','0','0','','CONFIRME','1',
-     'FNE82/Enercit - Réservation salle Antoine Bourdelle','','',''],
-
-    // ── L08 : Perrine Leparc — Freinet — 05/06/2026 (date corrigée) ──
-    ['GEN-MPXT2VX1','Perrine','Leparc','perrine.leparc@gmail.com','679314094',
-     'particulier','freinet','Célestin Freinet','reservation-publique','plein',
-     '2026-06-05','journee','8','07:30','18:30','180','180','','CONFIRME','1','',
-     '2026-06-03T08:29:55.861Z','2026-06-03T08:29:55.861Z',''],
-
-    // ── L09 : Lefevre — Freinet — 07/06/2026 (date corrigée) ──
-    ['GEN-MPZLMF7Q','Lefevre','','actresorerie.toulouse@gmail.com','641066283',
-     "L'Antre Connaissance",'freinet','Célestin Freinet',
-     'reservation-publique','adherent','2026-06-07','heure','1','10:00','11:00',
-     '20','20','','CONFIRME','1','Ce sera Guillaume Koke qui animera.',
-     '2026-06-04T14:36:42.758Z','2026-06-04T14:36:42.758Z',''],
-
-    // ── L10 : Julie — Bourdelle — 09/06/2026 (date corrigée, virgule supprimée) ──
-    ['GEN-MQ0OIN4B','Julie','','julie.suau@mobicoop.org','768826061',
-     'Association Covoiturons sur le Pouce','bourdelle','Antoine Bourdelle',
-     'reservation-publique','locataire','2026-06-09','demi','4','17:00','20:00',
-     '70','70','Adhésion Génie','CONFIRME','1','Vidéo projecteur ?',
-     '2026-06-05T08:45:31.403Z','2026-06-05T08:45:31.403Z','']
-  ];
-
-  // ── Réécriture complète ──
-  sheet.clearContents();
-  sheet.getRange(1, 1, data.length, 24).setValues(data);
-  sheet.getRange(1, 1, 1, 24)
-    .setFontWeight('bold').setBackground('#1E4A6E').setFontColor('#FFFFFF');
-  sheet.setFrozenRows(1);
-  sheet.autoResizeColumns(1, 24);
-
-  var msg = '✅ Migration OK — ' + (data.length - 1) + ' réservations écrites proprement.';
-  Logger.log(msg);
-  return msg;
-}
-
-// ============================================================
-// NETTOYAGE — Supprime les lignes importées depuis Calendar
-// Exécuter manuellement pour nettoyer les imports parasites
-// ============================================================
-function nettoyerImportsCal() {
-  var ss    = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
-  var sheet = ss.getSheetByName('Reservations');
-  var rows  = sheet.getDataRange().getValues();
-  var suppr = 0;
-  // Parcourir en ordre inverse pour ne pas décaler les indices
-  for (var i = rows.length - 1; i >= 1; i--) {
-    var id    = String(rows[i][0] || '');
-    var objet = String(rows[i][20] || '');
-    var email = String(rows[i][3] || '');
-    // Supprimer : lignes CAL- avec "Importé depuis Calendar" OU sans email OU données parasites
-    var isCalImport  = id.startsWith('CAL-') && objet === 'Importé depuis Calendar';
-    var isGarbage    = id.startsWith('RSV-') && !email.includes('@');
-    if (isCalImport || isGarbage) {
-      sheet.deleteRow(i + 1);
-      suppr++;
-    }
-  }
-  var msg = '✅ Nettoyage terminé : ' + suppr + ' lignes supprimées.';
-  Logger.log(msg);
-  return msg;
-}
-
-// ============================================================
-// SETUP DÉCLENCHEURS
-// ============================================================
-function setupDeclencheurs() {
-  ScriptApp.getProjectTriggers().forEach(function(t) { ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('checkSante').timeBased().everyDays(1).atHour(8).create();
-  ScriptApp.newTrigger('alerterResasBloquees').timeBased().everyHours(6).create();
-  ScriptApp.newTrigger('nettoyerTokens').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).create();
-  ScriptApp.newTrigger('verifierNouvelAvis').timeBased().everyHours(4).create();
-  Logger.log('✅ Déclencheurs configurés : checkSante(8h), alerterResasBloquees(6h), nettoyerTokens(lundi), verifierNouvelAvis(4h)');
-  Logger.log('Total : ' + ScriptApp.getProjectTriggers().length + ' déclencheur(s)');
-}
-
-// ============================================================
-// SETUP COMPLET
-// ============================================================
-function setupComplet() {
-  const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
-  function creerFeuille(nom, entetes, couleur) {
-    var s = ss.getSheetByName(nom);
-    if (!s) {
-      s = ss.insertSheet(nom);
-      s.getRange(1,1,1,entetes.length).setValues([entetes]).setFontWeight('bold').setBackground(couleur).setFontColor('#FFFFFF');
-      s.setFrozenRows(1);
-    }
-    return s;
-  }
-  creerFeuille('Clients',['ID','Date inscription','Prénom','Nom','Email','Téléphone','Type','Structure','Profil tarifaire','Statut','CGV','RI','Statuts','IP','Nb réservations','Dernière connexion'],'#1E4A6E');
-  creerFeuille('Tokens',['Token','Email','Date création','Expiration','Utilisé'],'#2D3748');
-  creerFeuille('Reservations',['id','prenom','nom','email','tel','orga','espace','nomEspace','usage','profil','date','typeDuree','nbHeures','heureDebut','heureFin','montant','montantBase','options','statut','participants','objet','createdAt','updatedAt','calendarEventId'],'#1E4A6E');
-  creerFeuille('Adhesions',['ID','Statut','Date demande',"Type d'adhésion",'Montant (€)','Mode paiement','Prénom','Nom / Structure','Email','Téléphone','Adresse','Notes'],'#27AE60');
-  creerFeuille('Locataires_Genie',['Email','Espace','Tarif horaire (€)',"Valable jusqu'au",'Note'],'#8E44AD');
-  creerFeuille('Logs',['Timestamp','Contexte','Erreur','Stack'],'#C0392B');
-  var cfg = ss.getSheetByName('Config');
-  if (!cfg) {
-    cfg = ss.insertSheet('Config');
-    // Le secret ne descend plus dans le classeur : seul CALENDAR_ID y reste.
-    cfg.getRange(1,1,1,2).setValues([['CALENDAR_ID',CONFIG.CALENDAR_ID]]);
-    var pwd = genererMotDePasseAdmin();
-    rangerMotDePasseAdmin(pwd, ss);
-    Logger.log('🔑 MOT DE PASSE ADMIN : ' + pwd);
-  }
-  Logger.log('✅ Setup terminé — lancer setupDeclencheurs()');
-  return 'OK';
-}
-
 function reinitMotDePasse() {
   var pwd = genererMotDePasseAdmin();
   rangerMotDePasseAdmin(pwd, SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID));
@@ -3792,57 +3712,6 @@ function reinitMotDePasse() {
 // Issam Chahlal, sept. 2026). Ajoutées directement dans l'éditeur
 // Apps Script, rapatriées dans le repo le 18/09/2026.
 // ============================================================
-
-/**
- * Controle qualite des reservations (recommandation n5 du memoire Issam Chahlal, sept. 2026).
- * Detecte : doublons (email + date + heureDebut), champs obligatoires manquants,
- * statuts incoherents (ANNULE + paymentState=PAYE sans trace de remboursement).
- * A executer a la demande depuis l'editeur, ou via un declencheur mensuel.
- * Envoie un e-mail recapitulatif si des anomalies sont trouvees.
- */
-function controlerQualiteReservations() {
-  var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
-  var sheet = ss.getSheetByName('Reservations');
-  if (!sheet) { Logger.log('Onglet Reservations introuvable'); return; }
-  var data = sheet.getDataRange().getValues();
-  var anomalies = [];
-  var vus = {};
-  for (var i = 1; i < data.length; i++) {
-    var row = data[i];
-    var ligne = i + 1;
-    var id = row[0], nom = row[2], email = row[3], espace = row[6];
-    var date = row[10], heureDebut = row[13], statut = row[18], paymentState = row[26], paymentReceiptUrl = row[27];
-    var manquants = [];
-    if (!nom) manquants.push('nom');
-    if (!email) manquants.push('email');
-    if (!espace) manquants.push('espace');
-    if (manquants.length) {
-      anomalies.push('Ligne ' + ligne + ' (id ' + id + ') : champs manquants - ' + manquants.join(', '));
-    }
-    if (email && date && heureDebut) {
-      var cle = String(email).toLowerCase().trim() + '|' + String(date) + '|' + String(heureDebut);
-      if (vus[cle]) {
-        anomalies.push('Ligne ' + ligne + ' (id ' + id + ') : doublon possible avec la ligne ' + vus[cle]);
-      } else {
-        vus[cle] = ligne;
-      }
-    }
-    if (statut === 'ANNULE' && paymentState === 'PAYE' && !paymentReceiptUrl) {
-      anomalies.push('Ligne ' + ligne + ' (id ' + id + ') : statut ANNULE avec paiement PAYE et aucune trace de remboursement');
-    }
-  }
-  var resume = anomalies.length ? (anomalies.length + ' anomalie(s) detectee(s) :\n\n' + anomalies.join('\n')) : ('Aucune anomalie detectee sur ' + (data.length - 1) + ' reservations.');
-  Logger.log(resume);
-  if (anomalies.length) {
-    try {
-      var destinataire = Session.getEffectiveUser().getEmail();
-      MailApp.sendEmail(destinataire, '[Genie] Controle qualite reservations - ' + anomalies.length + ' anomalie(s)', resume);
-    } catch (e) {
-      Logger.log('Envoi e-mail impossible : ' + e);
-    }
-  }
-  return resume;
-}
 
 /**
  * Synthese mensuelle des indicateurs du tableau de bord (recommandation n1 du memoire
@@ -3905,7 +3774,7 @@ function installerDeclencheurSyntheseMensuelle() {
 }
 
 // ============================================================
-// SALON — page index-salon.html, atteinte par QR codes
+// SALON — page d'accueil (ex-index-salon.html), atteinte aussi par QR codes
 // ------------------------------------------------------------
 // Chaque QR porte ?qr=<public> (salon, bureaux, salles…). La page envoie :
 //  - SALON_VISITE : une ligne anonyme par visite (ni IP, ni cookie, ni
@@ -3924,7 +3793,7 @@ var SALON_PUBLICS = {
   assos:    'Associations',
   quartier: 'Habitants, rendez-vous',
   partage:  'QR affiché sur la page (partage)',
-  direct:   'Lien direct, sans QR'
+  direct:   'Visite directe du site (sans QR)'
 };
 var SALON_MAX_VISITES_HEURE = 1500;  // plafond anti-abus, très au-dessus d'un salon
 var SALON_MAX_RAPPELS_HEURE = 60;
@@ -4053,7 +3922,7 @@ function salonRappel(data) {
       'Bonjour ' + prenom + ',\n\nMerci pour votre passage ! Nous avons bien reçu votre demande' +
       (data.interet ? ' (' + data.interet + ')' : '') + ' et nous vous recontactons très vite' +
       (data.creneau ? ', de préférence ' + String(data.creneau).toLowerCase() : '') + '.\n\n' +
-      'En attendant, tout le Génie est ici : ' + CONFIG.URL_SITE + '/index-salon.html\n\n' +
+      'En attendant, tout le Génie est ici : ' + CONFIG.URL_SITE + '/\n\n' +
       'À bientôt au 12 rue du Génie,\nL\'équipe du Génie\n' + CONFIG.TEL);
   }
   return { success: true };
@@ -4076,7 +3945,7 @@ function salonInitialiser() {
   Logger.log('Onglets Salon_Bilan, Salon_Rappels et Salon_Visites prêts.');
 }
 
-// Récapitulatif du jour par email (facultatif, voir installerBilanSalon).
+// « Visites du jour » par email (visites de la page d'accueil et demandes de rappel).
 function envoyerBilanSalon() {
   var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
   var f = salonFeuilles(ss);
@@ -4087,12 +3956,12 @@ function envoyerBilanSalon() {
   });
   var rappels = f.rappels.getDataRange().getValues().slice(1).filter(function (l) { return salonEstDate(l[0]) && l[0] >= debut; });
   if (!nbV && !rappels.length) return;
-  var corps = 'Bilan du jour de la page salon\n\nScans : ' + nbV + '\n';
+  var corps = 'Visites du jour sur le site du Génie\n\nVisites de la page d\'accueil : ' + nbV + '\n';
   Object.keys(parSource).forEach(function (k) { corps += '  · ' + (SALON_PUBLICS[k] || k) + ' : ' + parSource[k] + '\n'; });
   corps += '\nDemandes de rappel : ' + rappels.length + '\n';
   rappels.forEach(function (l) { corps += '  · ' + l[2] + ' — ' + (l[3] || l[4]) + ' — ' + (l[5] || '') + (l[6] ? ' (' + l[6] + ')' : '') + '\n'; });
   corps += '\nTableau complet : onglet « Salon_Bilan » du classeur.';
-  envoyerEmailSafe(CONFIG.EMAIL_ADMIN, '📊 Salon — bilan du ' + Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM'), corps);
+  envoyerEmailSafe(CONFIG.EMAIL_ADMIN, '📊 Génie — visites du jour (' + Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM') + ')', corps);
 }
 
 // Facultatif : bilan par email chaque soir à 20 h (n'envoie rien les jours sans visite).
@@ -4101,5 +3970,237 @@ function installerBilanSalon() {
     if (t.getHandlerFunction() === 'envoyerBilanSalon') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('envoyerBilanSalon').timeBased().everyDays(1).atHour(20).create();
-  Logger.log('Bilan salon : email chaque soir à 20 h.');
+  Logger.log('Visites du jour : email chaque soir à 20 h.');
+}
+
+// ============================================================
+// STATISTIQUES — page « Statistiques » de l'admin + rapport du lundi
+// ------------------------------------------------------------
+// Un seul calcul (statistiquesGenie_) sert les deux : getAll l'envoie à
+// l'admin, envoyerRapportHebdo() en fait un e-mail + un PDF.
+// « Visites du site » = onglet Salon_Visites : une ligne anonyme par visite
+// de la page d'accueil (une par session de navigateur), purgée après 12 mois.
+// Le rapport part le lundi matin, depuis le déclencheur quotidien de
+// checkSante (8 h) : pas de déclencheur supplémentaire à installer.
+// ============================================================
+var STATS_NB_MOIS = 12;
+var STATS_MOIS_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+function statsCleMois_(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+
+// 'YYYY-MM-DD…' ou Date → Date (midi pour une date seule), null sinon.
+function statsDate_(v) {
+  if (salonEstDate(v)) return v;
+  var s = String(v || ''), m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3], 12);
+  if (!s) return null;
+  var d = new Date(s);
+  return isNaN(d) ? null : d;
+}
+
+function statsMontant_(v) {
+  if (typeof v === 'number') return v;
+  var n = parseFloat(String(v || '').replace(/[^\d,.-]/g, '').replace(',', '.'));
+  return isNaN(n) ? 0 : n;
+}
+
+function lireVisitesSite_(ss) {
+  var sh = ss.getSheetByName('Salon_Visites');
+  return sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues() : [];
+}
+
+// donnees = { reservations, adhesions } au format de adminGetAll ;
+// visites = lignes [date, source, onglet, appareil] de Salon_Visites.
+function statistiquesGenie_(donnees, visites, maintenant) {
+  var now = maintenant || new Date();
+  var mois = [], idx = {};
+  for (var i = STATS_NB_MOIS - 1; i >= 0; i--) {
+    var dm = new Date(now.getFullYear(), now.getMonth() - i, 1), km = statsCleMois_(dm);
+    idx[km] = mois.length;
+    mois.push({ mois: km, libelle: STATS_MOIS_FR[dm.getMonth()] + ' ' + String(dm.getFullYear()).slice(2),
+      locations: 0, salles: 0, coworking: 0, heures: 0, ca: 0, personnes: 0, annulations: 0,
+      adhesions: 0, visites: 0, mobile: 0 });
+  }
+  var jour = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var debutSem = new Date(jour.getFullYear(), jour.getMonth(), jour.getDate() - 7);
+  var finAvenir = new Date(jour.getFullYear(), jour.getMonth(), jour.getDate() + 7);
+  var semaine = { du: Utilities.formatDate(debutSem, 'Europe/Paris', 'yyyy-MM-dd'),
+    au: Utilities.formatDate(new Date(jour.getTime() - 1), 'Europe/Paris', 'yyyy-MM-dd'),
+    locations: 0, heures: 0, ca: 0, personnes: 0, demandes: 0, annulations: 0, adhesions: 0, visites: 0, aVenir: 0 };
+  var parEspace = {}, sources = {}, vus = {};
+  function moisDe(d) { var k = statsCleMois_(d); return idx.hasOwnProperty(k) ? mois[idx[k]] : null; }
+
+  (donnees.reservations || []).forEach(function (r) {
+    var cree = statsDate_(r.createdAt);
+    if (cree && cree >= debutSem && cree < jour) semaine.demandes++;
+    var d = statsDate_(r.date);
+    if (!d) return;
+    var m = moisDe(d), dansSem = d >= debutSem && d < jour;
+    if (r.statut === 'cancelled') { if (m) m.annulations++; if (dansSem) semaine.annulations++; return; }
+    if (r.statut !== 'confirmed' && r.statut !== 'completed') return;
+    if (d >= jour && d < finAvenir) semaine.aVenir++;
+    var cle = cleEspace(r.espace) || cleEspace(r.nomEspace) || (/salle/i.test(r.espace || r.nomEspace || '') ? 'salle' : 'autre');
+    // Même dédoublonnage que le CA de l'admin (caSallesExercice)
+    var dbl = r.id && /^CAL-/.test(r.id) ? r.id
+      : [String(r.email || r.nom || '').toLowerCase().trim(), cle, String(r.date).slice(0, 10), r.heureDebut].join('|');
+    if (vus[dbl]) return;
+    vus[dbl] = 1;
+    // L'adhésion prise avec la réservation n'est pas de la location
+    var adh = String(r.options || '').match(/adh[ée]sion[^0-9€]*?(\d+(?:[.,]\d+)?)\s*€/i);
+    var montant = Math.max(0, statsMontant_(r.montant) - (adh ? statsMontant_(adh[1]) : 0));
+    var h = parseFloat(r.nbHeures) || 0, p = parseInt(r.participants, 10) || 0;
+    var nomade = TARIFS[cle] && TARIFS[cle].type === 'nomade';
+    if (m) {
+      m.locations++; m[nomade ? 'coworking' : 'salles']++;
+      m.heures += h; m.ca += montant; m.personnes += p;
+      var e = parEspace[cle] || (parEspace[cle] = { locations: 0, heures: 0, ca: 0 });
+      e.locations++; e.heures += h; e.ca += montant;
+    }
+    if (dansSem) { semaine.locations++; semaine.heures += h; semaine.ca += montant; semaine.personnes += p; }
+  });
+
+  (donnees.adhesions || []).forEach(function (a) {
+    if (a.statut === 'cancelled') return;
+    var d = statsDate_(a.date);
+    if (!d) return;
+    var m = moisDe(d);
+    if (m) m.adhesions++;
+    if (d >= debutSem && d < jour) semaine.adhesions++;
+  });
+
+  (visites || []).forEach(function (v) {
+    var d = statsDate_(v[0]);
+    if (!d) return;
+    var m = moisDe(d);
+    if (m) {
+      m.visites++;
+      if (v[3] === 'mobile') m.mobile++;
+      var s = salonSource(v[1]);
+      sources[s] = (sources[s] || 0) + 1;
+    }
+    if (d >= debutSem && d < jour) semaine.visites++;
+  });
+
+  function arrondir(o) { ['ca', 'heures'].forEach(function (k) { if (k in o) o[k] = Math.round(o[k] * 100) / 100; }); }
+  mois.forEach(arrondir); arrondir(semaine);
+  Object.keys(parEspace).forEach(function (k) { arrondir(parEspace[k]); });
+  var nomsSources = {};
+  Object.keys(sources).forEach(function (k) { nomsSources[k] = SALON_PUBLICS[k] || k; });
+  return { genereLe: now.toISOString(), mois: mois, semaine: semaine, parEspace: parEspace,
+    sources: sources, nomsSources: nomsSources };
+}
+
+// ── Rapport du lundi (HTML pour l'e-mail, même HTML converti en PDF) ──
+// Formatage écrit à la main : toLocaleString n'est pas fiable côté Apps Script.
+function statsEur_(n) {
+  var c = Math.round((Number(n) || 0) * 100), ent = String(Math.floor(Math.abs(c) / 100)), dec = Math.abs(c) % 100;
+  return (c < 0 ? '-' : '') + ent.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + (dec ? ',' + ('0' + dec).slice(-2) : '') + '\u00a0€';
+}
+function statsEsc_(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+
+// Barres horizontales en tableau : passe partout (Gmail ignore le SVG).
+function statsBarresHtml_(titre, lignes, format, couleur) {
+  var max = 0;
+  lignes.forEach(function (l) { if (l[1] > max) max = l[1]; });
+  var h = '<h3 style="font-size:15px;margin:22px 0 8px;color:#1C1410">' + statsEsc_(titre) + '</h3>'
+    + '<table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px">';
+  lignes.forEach(function (l) {
+    var pct = max ? Math.max(1, Math.round(l[1] / max * 100)) : 0;
+    h += '<tr><td style="width:70px;padding:3px 6px 3px 0;color:#8C7B6B;white-space:nowrap">' + statsEsc_(l[0]) + '</td>'
+      + '<td style="padding:3px 0"><table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse"><tr>'
+      + (pct ? '<td style="width:' + pct + '%;background:' + couleur + ';height:14px;font-size:1px">&nbsp;</td>' : '')
+      + '<td style="padding-left:6px;white-space:nowrap;color:#1C1410">' + format(l[1]) + '</td></tr></table></td></tr>';
+  });
+  return h + '</table>';
+}
+
+function rapportStatsHtml_(st) {
+  var s = st.semaine, M = st.mois, cur = M[M.length - 1], prec = M[M.length - 2], prec2 = M[M.length - 3];
+  var fmtJ = function (iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7); };
+  var tuile = function (lib, val) {
+    return '<td style="width:25%;padding:10px;border:1px solid #DDD5C8;background:#FDFAF6;vertical-align:top">'
+      + '<div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#8C7B6B">' + lib + '</div>'
+      + '<div style="font-size:22px;font-weight:700;color:#C4622D;margin-top:4px">' + val + '</div></td>';
+  };
+  var html = '<div style="font-family:Arial,Helvetica,sans-serif;color:#1C1410;max-width:720px">'
+    + '<h1 style="font-size:20px;margin:0 0 4px">Statistiques du Génie</h1>'
+    + '<p style="margin:0 0 16px;color:#8C7B6B">Semaine du ' + fmtJ(s.du) + ' au ' + fmtJ(s.au) + ' · rapport du '
+    + Utilities.formatDate(new Date(st.genereLe), 'Europe/Paris', 'dd/MM/yyyy') + '</p>'
+    + '<h2 style="font-size:16px;margin:0 0 8px">Les 7 derniers jours</h2>'
+    + '<table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse"><tr>'
+    + tuile('Locations', s.locations) + tuile('Heures louées', s.heures) + tuile('Chiffre d\'affaires', statsEur_(s.ca)) + tuile('Personnes accueillies', s.personnes)
+    + '</tr><tr>'
+    + tuile('Visites du site', s.visites) + tuile('Nouvelles demandes', s.demandes) + tuile('Adhésions', s.adhesions) + tuile('Locations à venir (7 j)', s.aVenir)
+    + '</tr></table>';
+
+  // Deux mois complets comparés (avant-dernier → dernier), plus le mois en cours
+  var lig = function (lib, k, f) {
+    f = f || String;
+    var a = prec2[k], b = prec[k], diff = a ? Math.round((b - a) / a * 100) : null;
+    return '<tr><td style="padding:6px 8px;border-bottom:1px solid #EEE">' + lib + '</td>'
+      + '<td style="padding:6px 8px;border-bottom:1px solid #EEE;text-align:right">' + f(a) + '</td>'
+      + '<td style="padding:6px 8px;border-bottom:1px solid #EEE;text-align:right;font-weight:700">' + f(b) + '</td>'
+      + '<td style="padding:6px 8px;border-bottom:1px solid #EEE;text-align:right;color:#8C7B6B">'
+      + (diff === null ? '' : (diff > 0 ? '+' : '') + diff + ' %') + '</td>'
+      + '<td style="padding:6px 8px;border-bottom:1px solid #EEE;text-align:right;color:#8C7B6B">' + f(cur[k]) + '</td></tr>';
+  };
+  html += '<h2 style="font-size:16px;margin:26px 0 8px">Récapitulatif mensuel</h2>'
+    + '<table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:13px">'
+    + '<tr style="background:#F7F2EA"><th style="padding:6px 8px;text-align:left"></th>'
+    + '<th style="padding:6px 8px;text-align:right">' + prec2.libelle + '</th>'
+    + '<th style="padding:6px 8px;text-align:right">' + prec.libelle + '</th>'
+    + '<th style="padding:6px 8px;text-align:right">écart</th>'
+    + '<th style="padding:6px 8px;text-align:right;color:#8C7B6B">' + cur.libelle + ' (en cours)</th></tr>'
+    + lig('Locations (salles + coworking)', 'locations')
+    + lig('dont salles', 'salles')
+    + lig('Heures louées', 'heures')
+    + lig('Chiffre d\'affaires', 'ca', statsEur_)
+    + lig('Personnes accueillies', 'personnes')
+    + lig('Annulations', 'annulations')
+    + lig('Adhésions', 'adhesions')
+    + lig('Visites du site', 'visites')
+    + '</table>'
+    + '<p style="font-size:11px;color:#8C7B6B;margin:6px 0 0">Écart entre les deux derniers mois complets. Le mois en cours compte aussi les locations confirmées à venir d\'ici la fin du mois.</p>';
+
+  var serie = function (k) { return M.map(function (m) { return [m.libelle, m[k]]; }); };
+  var ent = function (n) { return String(n); };
+  html += '<h2 style="font-size:16px;margin:26px 0 0">Sur 12 mois</h2>'
+    + statsBarresHtml_('Locations par mois', serie('locations'), ent, '#C4622D')
+    + statsBarresHtml_('Chiffre d\'affaires par mois', serie('ca'), statsEur_, '#C8973A')
+    + statsBarresHtml_('Personnes accueillies par mois', serie('personnes'), ent, '#4A6741')
+    + statsBarresHtml_('Visites du site par mois', serie('visites'), ent, '#2C4A6E');
+
+  var esp = Object.keys(st.parEspace).sort(function (a, b) { return st.parEspace[b].ca - st.parEspace[a].ca; });
+  if (esp.length) {
+    html += '<h3 style="font-size:15px;margin:22px 0 8px">Par espace (12 mois)</h3>'
+      + '<table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:13px">'
+      + '<tr style="background:#F7F2EA"><th style="padding:6px 8px;text-align:left">Espace</th><th style="padding:6px 8px;text-align:right">Locations</th><th style="padding:6px 8px;text-align:right">Heures</th><th style="padding:6px 8px;text-align:right">CA</th></tr>';
+    esp.forEach(function (k) {
+      var e = st.parEspace[k];
+      html += '<tr><td style="padding:5px 8px;border-bottom:1px solid #EEE;text-transform:capitalize">' + statsEsc_(k) + '</td>'
+        + '<td style="padding:5px 8px;border-bottom:1px solid #EEE;text-align:right">' + e.locations + '</td>'
+        + '<td style="padding:5px 8px;border-bottom:1px solid #EEE;text-align:right">' + e.heures + '</td>'
+        + '<td style="padding:5px 8px;border-bottom:1px solid #EEE;text-align:right">' + statsEur_(e.ca) + '</td></tr>';
+    });
+    html += '</table>';
+  }
+  html += '<p style="margin:26px 0 0;font-size:12px;color:#8C7B6B">Graphiques détaillés : '
+    + '<a href="' + CONFIG.URL_SITE + '/admin.html" style="color:#C4622D">admin → Statistiques</a>. '
+    + 'Locations = réservations confirmées (date de la location). Visites = ouvertures de la page d\'accueil, '
+    + 'une par visiteur et par visite, sans cookie.</p></div>';
+  return html;
+}
+
+function envoyerRapportHebdo() {
+  var donnees = adminGetAllSansCache_();
+  if (!donnees.success || !donnees.stats) throw new Error('Statistiques indisponibles : ' + (donnees.message || ''));
+  var st = donnees.stats, s = st.semaine;
+  var html = rapportStatsHtml_(st);
+  var nom = 'Statistiques-Genie-' + Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');
+  var texte = 'Statistiques du Génie, 7 derniers jours : ' + s.locations + ' location(s), ' + s.heures + ' h, '
+    + statsEur_(s.ca) + ', ' + s.personnes + ' personne(s) accueillie(s), ' + s.visites + ' visite(s) du site.\n'
+    + 'Le détail et le récapitulatif mensuel sont dans le PDF joint.';
+  return envoyerEmailSafe(CONFIG.EMAIL_ADMIN,
+    '📈 Génie — statistiques de la semaine (' + s.du.slice(8, 10) + '/' + s.du.slice(5, 7) + ' → ' + s.au.slice(8, 10) + '/' + s.au.slice(5, 7) + ')',
+    texte, { htmlBody: html, attachments: [pdfDepuisHtml('<html><head><meta charset="utf-8"></head><body>' + html + '</body></html>', nom)] });
 }

@@ -34,3 +34,9 @@ RGPD-VIOLATION-2026-09.md
 20260923_memo_*.md
 apps-script.PROPOSE-v6.gs
 brag-output/
+
+# Audit interne de décembre 2026 (décrit l infrastructure)
+AUDIT-NETTOYAGE-2026-12.md
+
+# Projet de montage vidéo : gardé en local, hors dépôt (60 Mo)
+videos/
