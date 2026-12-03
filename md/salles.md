@@ -149,6 +149,8 @@ Sur devis
 
 Série de dates, facture à votre structure, devis pour votre OPCO, événement avec traiteur : on vous envoie un devis sous 48 h.
 
+Une journée d'équipe avec déjeuner ? Voir notre [formule séminaire à Montauban](seminaire.html) : 25 personnes, repas compris, 30 € par personne.
+
 Association de Villebourbon ou syndicat ? Les salles sont gratuites : [comment faire](associations.html)
 
 Prénom \*
