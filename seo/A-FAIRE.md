@@ -8,9 +8,11 @@ Lu automatiquement au démarrage (hook `tools/install-equipe-seo.js`). Mis à jo
       (commit 7bf49d8 et précédents). Elle remplace mes propositions du 29/11 (conflits résolus en sa faveur).
 - [x] Maillage interne : salles 2→7, le-projet 1→4, bureau-prive 3→5 (PR #43).
 - [x] `salles.html` : FAQ de 8 questions + JSON-LD FAQPage, faits issus du site et des CGV (PR #43).
+- [x] PR #43 fusionnée dans `main` le 03/12/2026 (commit 9ed6eab), après correction du JSON-LD
+      d'`academie.html` : le nom de l'organisation avait été remplacé par le titre de la page (25dd8e2).
+      Départ du compteur de 90 jours pour le maillage et la FAQ salles : 03/12/2026 → bilan début mars 2027.
 
 ## Reste — il faut Samir
-- [ ] **Fusionner la PR #43** (github.com/samir-chikhi/Genie-montauban/pull/43 → Merge).
 - [ ] **Sauvegarder les chiffres Search Console** : la session PC les a lus mais ne les a pas gardés.
       Exporter Performances → 3 mois → CSV (Requêtes + Pages) dans `seo/gsc/`, ou, en session PC,
       demander « enregistre la ligne de départ Search Console dans seo/rapports/2026-12.md ».
