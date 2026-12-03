@@ -775,6 +775,7 @@
   <div class="wrap">
     <div class="portes-titre"><div><p class="kicker">Ils sont venus</p><h2 style="margin:0">Ce qu'ils en disent</h2></div><a class="lien" href="https://g.page/r/CcmvPTVsp0TWEBM/review" target="_blank" rel="noopener">Donner mon avis <svg class="ico"><use href="#g-i-fleche"/></svg></a></div>
     <div class="grid grid-3" id="avis-liste"></div>
+    <p style="margin:24px 0 0;text-align:center"><a class="lien" href="https://www.google.com/maps/search/?api=1&amp;query=G%C3%A9nie+Montauban&amp;query_place_id=ChIJ11J1lYQNrBIRya89NWynRNY" target="_blank" rel="noopener">Voir tous les avis sur Google <svg class="ico"><use href="#g-i-fleche"/></svg></a></p>
   </div>
 </section>
 <script>
@@ -785,8 +786,8 @@
   fetch(URL_AVIS).then(function (r) { return r.json(); }).then(function (d) {
     var liste = (d && d.avis || []).filter(function (a) { return a.temoignage && a.temoignage.length > 12; });
     if (!liste.length) return;
-    liste.sort(function (a, b) { return b.temoignage.length - a.temoignage.length; });
-    document.getElementById("avis-liste").innerHTML = liste.slice(0, 3).map(function (a) {
+    // Les 3 plus récents : le formulaire ajoute chaque réponse à la fin.
+    document.getElementById("avis-liste").innerHTML = liste.slice(-3).reverse().map(function (a) {
       return "<figure class=\"avis\"><div class=\"avis-note\" aria-label=\"" + a.note + " sur 5\">" + "<i></i>".repeat(a.note) + "<i class=\"vide\"></i>".repeat(5 - a.note) + "</div>" +
         "<blockquote>" + esc(a.temoignage) + "</blockquote><figcaption><b>" + esc(a.prenom) + "</b>" + (a.services ? " · " + esc(a.services) : "") + "</figcaption></figure>";
     }).join("");
