@@ -85,7 +85,7 @@ Règles de toute l'équipe :
 - Chaque page cible reçoit au moins 3 à 5 liens internes, dans le texte, avec l'ancre exacte.
 - Une page modifiée se juge à 90 jours, jamais avant.
 - Aucun chiffre, aucune position, aucun volume qui ne vienne des données que je fournis.
-- Rien n'est publié sans ma validation.
+- Rien n'est publié sans ma validation — **sauf** les améliorations SEO courantes, que Samir a autorisées le 03/12/2026 à publier directement sur `main` dans les garde-fous de `seo/tache-seo-autonome.md` (pas de fait inventé, pas de page privée, pas de paiement/formulaire, règle des 90 jours).
 - Spécifique au site : nouvelle page → liste blanche du workflow + liste `PAGES` de
   `generate_seo.py` ; menus via `_partials/` ; pages privées restent en `noindex`.
 

@@ -12,7 +12,16 @@ Lu automatiquement au démarrage (hook `tools/install-equipe-seo.js`). Mis à jo
       d'`academie.html` : le nom de l'organisation avait été remplacé par le titre de la page (25dd8e2).
       Départ du compteur de 90 jours pour le maillage et la FAQ salles : 03/12/2026 → bilan début mars 2027.
 
+- [x] Search Console → Pages vérifié le 03/12/2026 : les 20 URL du sitemap sont indexées (24 au total
+      avec le PDF d'adhésion et les sous-domaines lafabrique / turbine). Aucune page privée indexée.
+      Les 18 « non indexées » sont normales : 7 redirections http/www, 9 noindex volontaires
+      (reservation.html et ses variantes, inscription, espace-membres, reglement-interieur-formation),
+      index.html canonique vers /, PDF en http. Rien à corriger.
+- [x] SEO autonome autorisé par Samir le 03/12/2026 : règles et prompt dans `seo/tache-seo-autonome.md`.
+
 ## Reste — il faut Samir
+- [ ] **Créer la tâche planifiée `seo-autonome-genie`** (jeudi 9h) : sa création automatique a été
+      refusée par la sécurité de Claude. Voir `seo/tache-seo-autonome.md`.
 - [ ] **Sauvegarder les chiffres Search Console** : la session PC les a lus mais ne les a pas gardés.
       Exporter Performances → 3 mois → CSV (Requêtes + Pages) dans `seo/gsc/`, ou, en session PC,
       demander « enregistre la ligne de départ Search Console dans seo/rapports/2026-12.md ».
