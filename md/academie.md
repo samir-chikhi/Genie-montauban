@@ -1,8 +1,8 @@
 ---
-title: Académie des Compétences et de la Connaissance — Génie Montauban
-description: Micro-formations de 3h à Montauban, organisées et animées par l'association Génie avec des experts locaux. Prise en charge OPCO possible via MUSIVA, organisme certifié Qualiopi. Empowerment, Tech & Numérique, Gestion & Impact, Intelligence collective. De 45 à 65 €, 4 modules gratuits.
+title: Formations courtes à Montauban dès 45 € — Académie du Génie
+description: Micro-formations de 3 h à Montauban avec des experts locaux : numérique, gestion, intelligence collective. De 45 à 65 €, OPCO possible via MUSIVA (Qualiopi).
 url: https://genie-montauban.fr/academie.html
-last_updated: 2026-11-25
+last_updated: 2026-12-03
 source: miroir markdown — version texte pour moteurs IA
 ---
 

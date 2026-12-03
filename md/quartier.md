@@ -1,8 +1,8 @@
 ---
-title: Éducation populaire à Montauban : ateliers gratuits — Génie
-description: Éducation populaire à Montauban : repair café, veillées-université populaire, cafés-débats et ateliers numériques, gratuits ou au chapeau, au tiers-lieu Génie (Villebourbon).
+title: Ateliers gratuits et repair café à Montauban — Génie
+description: Repair café, cafés-débats, veillées d'université populaire et ateliers numériques, gratuits ou au chapeau, au Génie, quartier Villebourbon à Montauban.
 url: https://genie-montauban.fr/quartier.html
-last_updated: 2026-11-04
+last_updated: 2026-12-03
 source: miroir markdown — version texte pour moteurs IA
 ---
 

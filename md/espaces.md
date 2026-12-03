@@ -1,8 +1,8 @@
 ---
-title: Bureaux, coworking et salles de réunion à Montauban — Génie
-description: Les quatorze espaces du tiers-lieu Génie à Montauban : salles de réunion dès 20 €/h, coworking à la carte dès 4 €/h, bureaux en bail. Devis pour institutions et entreprises. 200 m de la gare, accès PMR.
+title: Bureaux, coworking et salles à louer à Montauban — Génie
+description: 14 espaces à 200 m de la gare de Montauban : salles de réunion dès 20 €/h, coworking dès 4 €/h, bureaux privés au mois. Accès PMR, devis pour entreprises.
 url: https://genie-montauban.fr/espaces.html
-last_updated: 2026-11-20
+last_updated: 2026-12-03
 source: miroir markdown — version texte pour moteurs IA
 ---
 

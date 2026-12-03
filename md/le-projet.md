@@ -1,8 +1,8 @@
 ---
-title: Tiers-lieu ESS et éducation populaire à Montauban | Génie
-description: Génie est un tiers-lieu associatif de l'économie sociale et solidaire (ESS) et d'éducation populaire à Montauban, en Tarn-et-Garonne (Occitanie) : apprendre, entreprendre, se rencontrer et décider ensemble. Nos engagements vérifiables.
+title: Tiers-lieu associatif ESS à Montauban : le projet — Génie
+description: Génie, tiers-lieu associatif d'économie sociale et solidaire et d'éducation populaire à Montauban : apprendre, entreprendre, se rencontrer, décider ensemble.
 url: https://genie-montauban.fr/le-projet.html
-last_updated: 2026-11-02
+last_updated: 2026-12-03
 source: miroir markdown — version texte pour moteurs IA
 ---
 
