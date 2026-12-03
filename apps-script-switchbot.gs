@@ -346,9 +346,9 @@ function rappelsVeille(opts) {
        + (sbProps().getProperty('WHATSAPP_GROUPE') ? '\n(Groupe des locataires : ' + sbProps().getProperty('WHATSAPP_GROUPE') + ')' : '')
        + '\n\nTexte (à copier si besoin) :\n' + groupe : '');
   if (opts.simulation) Logger.log('— E-MAIL ADMIN (simulation) —\n' + recap);
-  // Envoyé même s'il n'y a qu'une erreur à signaler (avant : seulement si « groupe »).
-  else if (groupe || arrivees.length) envoyerEmailSafe(CONFIG.EMAIL_ADMIN,
-      '📅 Demain au Génie : ' + arrivees.length + ' réservation(s)', recap);
+  // Envoyé tous les soirs, même vide : un récap manquant = un problème.
+  else envoyerEmailSafe(CONFIG.EMAIL_ADMIN,
+      '📅 Demain au Génie : ' + (arrivees.length ? arrivees.length + ' réservation(s)' : 'aucune arrivée'), recap);
   return arrivees.length;
 }
 
