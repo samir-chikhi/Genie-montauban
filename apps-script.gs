@@ -2848,9 +2848,13 @@ function adminGetAllSansCache_() {
     }
 
     const cfg = lireConfig(ss);
+    // Page « Statistiques » de l'admin (une panne ici ne bloque pas l'admin)
+    var stats = null;
+    try { stats = statistiquesGenie_({ reservations: reservations, adhesions: adhesions }, lireVisitesSite_(ss)); }
+    catch (eStats) { logErreur('statistiquesGenie_', eStats); }
     // L'URL du classeur n'est plus écrite en dur dans admin.html (page servie
     // publiquement) : elle ne descend qu'avec une session admin valide.
-    return { success: true, reservations: reservations, adhesions: adhesions, config: cfg,
+    return { success: true, reservations: reservations, adhesions: adhesions, config: cfg, stats: stats,
              sheetUrl: 'https://docs.google.com/spreadsheets/d/' + CONFIG.SPREADSHEET_ID + '/edit' };
   } catch (err) {
     logErreur('adminGetAll', err);
@@ -3516,6 +3520,10 @@ function checkSante() {
     Logger.log('❌ checkSante ERREUR : ' + err.message);
     try { MailApp.sendEmail(CONFIG.EMAIL_ADMIN, '❌ Génie — Erreur bilan santé', err.message); } catch(e2) {}
   }
+  // Le lundi : rapport statistique de la semaine + récapitulatif mensuel
+  if (now.getDay() === 1) {
+    try { envoyerRapportHebdo(); } catch (eR) { logErreur('envoyerRapportHebdo', eR); }
+  }
 }
 
 function nettoyerTokens() {
@@ -3643,7 +3651,7 @@ function installerDeclencheurSyntheseMensuelle() {
 }
 
 // ============================================================
-// SALON — page index-salon.html, atteinte par QR codes
+// SALON — page d'accueil (ex-index-salon.html), atteinte aussi par QR codes
 // ------------------------------------------------------------
 // Chaque QR porte ?qr=<public> (salon, bureaux, salles…). La page envoie :
 //  - SALON_VISITE : une ligne anonyme par visite (ni IP, ni cookie, ni
@@ -3662,7 +3670,7 @@ var SALON_PUBLICS = {
   assos:    'Associations',
   quartier: 'Habitants, rendez-vous',
   partage:  'QR affiché sur la page (partage)',
-  direct:   'Lien direct, sans QR'
+  direct:   'Visite directe du site (sans QR)'
 };
 var SALON_MAX_VISITES_HEURE = 1500;  // plafond anti-abus, très au-dessus d'un salon
 var SALON_MAX_RAPPELS_HEURE = 60;
@@ -3791,7 +3799,7 @@ function salonRappel(data) {
       'Bonjour ' + prenom + ',\n\nMerci pour votre passage ! Nous avons bien reçu votre demande' +
       (data.interet ? ' (' + data.interet + ')' : '') + ' et nous vous recontactons très vite' +
       (data.creneau ? ', de préférence ' + String(data.creneau).toLowerCase() : '') + '.\n\n' +
-      'En attendant, tout le Génie est ici : ' + CONFIG.URL_SITE + '/index-salon.html\n\n' +
+      'En attendant, tout le Génie est ici : ' + CONFIG.URL_SITE + '/\n\n' +
       'À bientôt au 12 rue du Génie,\nL\'équipe du Génie\n' + CONFIG.TEL);
   }
   return { success: true };
@@ -3840,4 +3848,236 @@ function installerBilanSalon() {
   });
   ScriptApp.newTrigger('envoyerBilanSalon').timeBased().everyDays(1).atHour(20).create();
   Logger.log('Bilan salon : email chaque soir à 20 h.');
+}
+
+// ============================================================
+// STATISTIQUES — page « Statistiques » de l'admin + rapport du lundi
+// ------------------------------------------------------------
+// Un seul calcul (statistiquesGenie_) sert les deux : getAll l'envoie à
+// l'admin, envoyerRapportHebdo() en fait un e-mail + un PDF.
+// « Visites du site » = onglet Salon_Visites : une ligne anonyme par visite
+// de la page d'accueil (une par session de navigateur), purgée après 12 mois.
+// Le rapport part le lundi matin, depuis le déclencheur quotidien de
+// checkSante (8 h) : pas de déclencheur supplémentaire à installer.
+// ============================================================
+var STATS_NB_MOIS = 12;
+var STATS_MOIS_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+function statsCleMois_(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+
+// 'YYYY-MM-DD…' ou Date → Date (midi pour une date seule), null sinon.
+function statsDate_(v) {
+  if (salonEstDate(v)) return v;
+  var s = String(v || ''), m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3], 12);
+  if (!s) return null;
+  var d = new Date(s);
+  return isNaN(d) ? null : d;
+}
+
+function statsMontant_(v) {
+  if (typeof v === 'number') return v;
+  var n = parseFloat(String(v || '').replace(/[^\d,.-]/g, '').replace(',', '.'));
+  return isNaN(n) ? 0 : n;
+}
+
+function lireVisitesSite_(ss) {
+  var sh = ss.getSheetByName('Salon_Visites');
+  return sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues() : [];
+}
+
+// donnees = { reservations, adhesions } au format de adminGetAll ;
+// visites = lignes [date, source, onglet, appareil] de Salon_Visites.
+function statistiquesGenie_(donnees, visites, maintenant) {
+  var now = maintenant || new Date();
+  var mois = [], idx = {};
+  for (var i = STATS_NB_MOIS - 1; i >= 0; i--) {
+    var dm = new Date(now.getFullYear(), now.getMonth() - i, 1), km = statsCleMois_(dm);
+    idx[km] = mois.length;
+    mois.push({ mois: km, libelle: STATS_MOIS_FR[dm.getMonth()] + ' ' + String(dm.getFullYear()).slice(2),
+      locations: 0, salles: 0, coworking: 0, heures: 0, ca: 0, personnes: 0, annulations: 0,
+      adhesions: 0, visites: 0, mobile: 0 });
+  }
+  var jour = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var debutSem = new Date(jour.getFullYear(), jour.getMonth(), jour.getDate() - 7);
+  var finAvenir = new Date(jour.getFullYear(), jour.getMonth(), jour.getDate() + 7);
+  var semaine = { du: Utilities.formatDate(debutSem, 'Europe/Paris', 'yyyy-MM-dd'),
+    au: Utilities.formatDate(new Date(jour.getTime() - 1), 'Europe/Paris', 'yyyy-MM-dd'),
+    locations: 0, heures: 0, ca: 0, personnes: 0, demandes: 0, annulations: 0, adhesions: 0, visites: 0, aVenir: 0 };
+  var parEspace = {}, sources = {}, vus = {};
+  function moisDe(d) { var k = statsCleMois_(d); return idx.hasOwnProperty(k) ? mois[idx[k]] : null; }
+
+  (donnees.reservations || []).forEach(function (r) {
+    var cree = statsDate_(r.createdAt);
+    if (cree && cree >= debutSem && cree < jour) semaine.demandes++;
+    var d = statsDate_(r.date);
+    if (!d) return;
+    var m = moisDe(d), dansSem = d >= debutSem && d < jour;
+    if (r.statut === 'cancelled') { if (m) m.annulations++; if (dansSem) semaine.annulations++; return; }
+    if (r.statut !== 'confirmed' && r.statut !== 'completed') return;
+    if (d >= jour && d < finAvenir) semaine.aVenir++;
+    var cle = cleEspace(r.espace) || cleEspace(r.nomEspace) || (/salle/i.test(r.espace || r.nomEspace || '') ? 'salle' : 'autre');
+    // Même dédoublonnage que le CA de l'admin (caSallesExercice)
+    var dbl = r.id && /^CAL-/.test(r.id) ? r.id
+      : [String(r.email || r.nom || '').toLowerCase().trim(), cle, String(r.date).slice(0, 10), r.heureDebut].join('|');
+    if (vus[dbl]) return;
+    vus[dbl] = 1;
+    // L'adhésion prise avec la réservation n'est pas de la location
+    var adh = String(r.options || '').match(/adh[ée]sion[^0-9€]*?(\d+(?:[.,]\d+)?)\s*€/i);
+    var montant = Math.max(0, statsMontant_(r.montant) - (adh ? statsMontant_(adh[1]) : 0));
+    var h = parseFloat(r.nbHeures) || 0, p = parseInt(r.participants, 10) || 0;
+    var nomade = TARIFS[cle] && TARIFS[cle].type === 'nomade';
+    if (m) {
+      m.locations++; m[nomade ? 'coworking' : 'salles']++;
+      m.heures += h; m.ca += montant; m.personnes += p;
+      var e = parEspace[cle] || (parEspace[cle] = { locations: 0, heures: 0, ca: 0 });
+      e.locations++; e.heures += h; e.ca += montant;
+    }
+    if (dansSem) { semaine.locations++; semaine.heures += h; semaine.ca += montant; semaine.personnes += p; }
+  });
+
+  (donnees.adhesions || []).forEach(function (a) {
+    if (a.statut === 'cancelled') return;
+    var d = statsDate_(a.date);
+    if (!d) return;
+    var m = moisDe(d);
+    if (m) m.adhesions++;
+    if (d >= debutSem && d < jour) semaine.adhesions++;
+  });
+
+  (visites || []).forEach(function (v) {
+    var d = statsDate_(v[0]);
+    if (!d) return;
+    var m = moisDe(d);
+    if (m) {
+      m.visites++;
+      if (v[3] === 'mobile') m.mobile++;
+      var s = salonSource(v[1]);
+      sources[s] = (sources[s] || 0) + 1;
+    }
+    if (d >= debutSem && d < jour) semaine.visites++;
+  });
+
+  function arrondir(o) { ['ca', 'heures'].forEach(function (k) { if (k in o) o[k] = Math.round(o[k] * 100) / 100; }); }
+  mois.forEach(arrondir); arrondir(semaine);
+  Object.keys(parEspace).forEach(function (k) { arrondir(parEspace[k]); });
+  var nomsSources = {};
+  Object.keys(sources).forEach(function (k) { nomsSources[k] = SALON_PUBLICS[k] || k; });
+  return { genereLe: now.toISOString(), mois: mois, semaine: semaine, parEspace: parEspace,
+    sources: sources, nomsSources: nomsSources };
+}
+
+// ── Rapport du lundi (HTML pour l'e-mail, même HTML converti en PDF) ──
+// Formatage écrit à la main : toLocaleString n'est pas fiable côté Apps Script.
+function statsEur_(n) {
+  var c = Math.round((Number(n) || 0) * 100), ent = String(Math.floor(Math.abs(c) / 100)), dec = Math.abs(c) % 100;
+  return (c < 0 ? '-' : '') + ent.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + (dec ? ',' + ('0' + dec).slice(-2) : '') + '\u00a0€';
+}
+function statsEsc_(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+
+// Barres horizontales en tableau : passe partout (Gmail ignore le SVG).
+function statsBarresHtml_(titre, lignes, format, couleur) {
+  var max = 0;
+  lignes.forEach(function (l) { if (l[1] > max) max = l[1]; });
+  var h = '<h3 style="font-size:15px;margin:22px 0 8px;color:#1C1410">' + statsEsc_(titre) + '</h3>'
+    + '<table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px">';
+  lignes.forEach(function (l) {
+    var pct = max ? Math.max(1, Math.round(l[1] / max * 100)) : 0;
+    h += '<tr><td style="width:70px;padding:3px 6px 3px 0;color:#8C7B6B;white-space:nowrap">' + statsEsc_(l[0]) + '</td>'
+      + '<td style="padding:3px 0"><table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse"><tr>'
+      + (pct ? '<td style="width:' + pct + '%;background:' + couleur + ';height:14px;font-size:1px">&nbsp;</td>' : '')
+      + '<td style="padding-left:6px;white-space:nowrap;color:#1C1410">' + format(l[1]) + '</td></tr></table></td></tr>';
+  });
+  return h + '</table>';
+}
+
+function rapportStatsHtml_(st) {
+  var s = st.semaine, M = st.mois, cur = M[M.length - 1], prec = M[M.length - 2], prec2 = M[M.length - 3];
+  var fmtJ = function (iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7); };
+  var tuile = function (lib, val) {
+    return '<td style="width:25%;padding:10px;border:1px solid #DDD5C8;background:#FDFAF6;vertical-align:top">'
+      + '<div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#8C7B6B">' + lib + '</div>'
+      + '<div style="font-size:22px;font-weight:700;color:#C4622D;margin-top:4px">' + val + '</div></td>';
+  };
+  var html = '<div style="font-family:Arial,Helvetica,sans-serif;color:#1C1410;max-width:720px">'
+    + '<h1 style="font-size:20px;margin:0 0 4px">Statistiques du Génie</h1>'
+    + '<p style="margin:0 0 16px;color:#8C7B6B">Semaine du ' + fmtJ(s.du) + ' au ' + fmtJ(s.au) + ' · rapport du '
+    + Utilities.formatDate(new Date(st.genereLe), 'Europe/Paris', 'dd/MM/yyyy') + '</p>'
+    + '<h2 style="font-size:16px;margin:0 0 8px">Les 7 derniers jours</h2>'
+    + '<table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse"><tr>'
+    + tuile('Locations', s.locations) + tuile('Heures louées', s.heures) + tuile('Chiffre d\'affaires', statsEur_(s.ca)) + tuile('Personnes accueillies', s.personnes)
+    + '</tr><tr>'
+    + tuile('Visites du site', s.visites) + tuile('Nouvelles demandes', s.demandes) + tuile('Adhésions', s.adhesions) + tuile('Locations à venir (7 j)', s.aVenir)
+    + '</tr></table>';
+
+  // Deux mois complets comparés (avant-dernier → dernier), plus le mois en cours
+  var lig = function (lib, k, f) {
+    f = f || String;
+    var a = prec2[k], b = prec[k], diff = a ? Math.round((b - a) / a * 100) : null;
+    return '<tr><td style="padding:6px 8px;border-bottom:1px solid #EEE">' + lib + '</td>'
+      + '<td style="padding:6px 8px;border-bottom:1px solid #EEE;text-align:right">' + f(a) + '</td>'
+      + '<td style="padding:6px 8px;border-bottom:1px solid #EEE;text-align:right;font-weight:700">' + f(b) + '</td>'
+      + '<td style="padding:6px 8px;border-bottom:1px solid #EEE;text-align:right;color:#8C7B6B">'
+      + (diff === null ? '' : (diff > 0 ? '+' : '') + diff + ' %') + '</td>'
+      + '<td style="padding:6px 8px;border-bottom:1px solid #EEE;text-align:right;color:#8C7B6B">' + f(cur[k]) + '</td></tr>';
+  };
+  html += '<h2 style="font-size:16px;margin:26px 0 8px">Récapitulatif mensuel</h2>'
+    + '<table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:13px">'
+    + '<tr style="background:#F7F2EA"><th style="padding:6px 8px;text-align:left"></th>'
+    + '<th style="padding:6px 8px;text-align:right">' + prec2.libelle + '</th>'
+    + '<th style="padding:6px 8px;text-align:right">' + prec.libelle + '</th>'
+    + '<th style="padding:6px 8px;text-align:right">écart</th>'
+    + '<th style="padding:6px 8px;text-align:right;color:#8C7B6B">' + cur.libelle + ' (en cours)</th></tr>'
+    + lig('Locations (salles + coworking)', 'locations')
+    + lig('dont salles', 'salles')
+    + lig('Heures louées', 'heures')
+    + lig('Chiffre d\'affaires', 'ca', statsEur_)
+    + lig('Personnes accueillies', 'personnes')
+    + lig('Annulations', 'annulations')
+    + lig('Adhésions', 'adhesions')
+    + lig('Visites du site', 'visites')
+    + '</table>'
+    + '<p style="font-size:11px;color:#8C7B6B;margin:6px 0 0">Écart entre les deux derniers mois complets. Le mois en cours compte aussi les locations confirmées à venir d\'ici la fin du mois.</p>';
+
+  var serie = function (k) { return M.map(function (m) { return [m.libelle, m[k]]; }); };
+  var ent = function (n) { return String(n); };
+  html += '<h2 style="font-size:16px;margin:26px 0 0">Sur 12 mois</h2>'
+    + statsBarresHtml_('Locations par mois', serie('locations'), ent, '#C4622D')
+    + statsBarresHtml_('Chiffre d\'affaires par mois', serie('ca'), statsEur_, '#C8973A')
+    + statsBarresHtml_('Personnes accueillies par mois', serie('personnes'), ent, '#4A6741')
+    + statsBarresHtml_('Visites du site par mois', serie('visites'), ent, '#2C4A6E');
+
+  var esp = Object.keys(st.parEspace).sort(function (a, b) { return st.parEspace[b].ca - st.parEspace[a].ca; });
+  if (esp.length) {
+    html += '<h3 style="font-size:15px;margin:22px 0 8px">Par espace (12 mois)</h3>'
+      + '<table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:13px">'
+      + '<tr style="background:#F7F2EA"><th style="padding:6px 8px;text-align:left">Espace</th><th style="padding:6px 8px;text-align:right">Locations</th><th style="padding:6px 8px;text-align:right">Heures</th><th style="padding:6px 8px;text-align:right">CA</th></tr>';
+    esp.forEach(function (k) {
+      var e = st.parEspace[k];
+      html += '<tr><td style="padding:5px 8px;border-bottom:1px solid #EEE;text-transform:capitalize">' + statsEsc_(k) + '</td>'
+        + '<td style="padding:5px 8px;border-bottom:1px solid #EEE;text-align:right">' + e.locations + '</td>'
+        + '<td style="padding:5px 8px;border-bottom:1px solid #EEE;text-align:right">' + e.heures + '</td>'
+        + '<td style="padding:5px 8px;border-bottom:1px solid #EEE;text-align:right">' + statsEur_(e.ca) + '</td></tr>';
+    });
+    html += '</table>';
+  }
+  html += '<p style="margin:26px 0 0;font-size:12px;color:#8C7B6B">Graphiques détaillés : '
+    + '<a href="' + CONFIG.URL_SITE + '/admin.html" style="color:#C4622D">admin → Statistiques</a>. '
+    + 'Locations = réservations confirmées (date de la location). Visites = ouvertures de la page d\'accueil, '
+    + 'une par visiteur et par visite, sans cookie.</p></div>';
+  return html;
+}
+
+function envoyerRapportHebdo() {
+  var donnees = adminGetAllSansCache_();
+  if (!donnees.success || !donnees.stats) throw new Error('Statistiques indisponibles : ' + (donnees.message || ''));
+  var st = donnees.stats, s = st.semaine;
+  var html = rapportStatsHtml_(st);
+  var nom = 'Statistiques-Genie-' + Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');
+  var texte = 'Statistiques du Génie, 7 derniers jours : ' + s.locations + ' location(s), ' + s.heures + ' h, '
+    + statsEur_(s.ca) + ', ' + s.personnes + ' personne(s) accueillie(s), ' + s.visites + ' visite(s) du site.\n'
+    + 'Le détail et le récapitulatif mensuel sont dans le PDF joint.';
+  return envoyerEmailSafe(CONFIG.EMAIL_ADMIN,
+    '📈 Génie — statistiques de la semaine (' + s.du.slice(8, 10) + '/' + s.du.slice(5, 7) + ' → ' + s.au.slice(8, 10) + '/' + s.au.slice(5, 7) + ')',
+    texte, { htmlBody: html, attachments: [pdfDepuisHtml('<html><head><meta charset="utf-8"></head><body>' + html + '</body></html>', nom)] });
 }

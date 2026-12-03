@@ -300,5 +300,37 @@ console.log('\n--- Cache des lectures ---');
   sandbox.SpreadsheetApp.openById = ancienSS;
 }
 
+
+// ── Statistiques (page admin + rapport du lundi) ──
+console.log('\n--- Statistiques ---');
+{
+  const now = new Date(2026, 11, 7, 8, 0);   // lundi 7 déc. 2026
+  const R = [
+    { id: 'A', statut: 'confirmed', espace: 'bourdelle', date: '2026-12-03', nbHeures: '2', montant: '90', participants: '8', createdAt: '2026-12-01T10:00:00', email: 'a@x.fr', heureDebut: '09:00' },
+    { id: 'A2', statut: 'confirmed', espace: 'bourdelle', date: '2026-12-03', nbHeures: '2', montant: '90', participants: '8', createdAt: '', email: 'a@x.fr', heureDebut: '09:00' },
+    { id: 'B', statut: 'confirmed', espace: 'rousseau', date: '2026-11-20', nbHeures: '4', montant: '15', participants: '1', options: '', email: 'b@x.fr' },
+    { id: 'C', statut: 'confirmed', espace: 'freinet', date: '2026-11-21', nbHeures: '3', montant: '150', options: 'Adhésion Génie (50€/an)', participants: '5', email: 'c@x.fr' },
+    { id: 'D', statut: 'cancelled', espace: 'freinet', date: '2026-12-02', nbHeures: '3', montant: '100', email: 'd@x.fr', createdAt: '2026-12-03T09:00:00' },
+    { id: 'E', statut: 'pending', espace: 'freinet', date: '2026-12-02', nbHeures: '3', montant: '100', email: 'e@x.fr' },
+    { id: 'F', statut: 'confirmed', espace: 'gouges', date: '2026-12-10', nbHeures: '1', montant: '30', participants: '2', email: 'f@x.fr' },
+    { id: 'G', statut: 'confirmed', espace: 'gouges', date: '2025-01-10', nbHeures: '1', montant: '30', email: 'g@x.fr' },
+  ];
+  const A = [{ statut: 'confirmed', date: String(new Date(2026, 11, 2, 15)) }, { statut: 'cancelled', date: '2026-12-02' }];
+  const V = [[new Date(2026, 11, 5, 10), 'bureaux', '', 'mobile'], [new Date(2026, 10, 2), '', '', 'ordinateur'], [new Date(2024, 0, 1), 'salon', '', 'mobile']];
+  const st = sandbox.statistiquesGenie_({ reservations: R, adhesions: A }, V, now);
+  const dec = st.mois[11], nov = st.mois[10];
+  t('stats : 12 mois, le dernier est le mois en cours', st.mois.length === 12 && dec.mois === '2026-12' && st.mois[0].mois === '2026-01');
+  t('stats : doublon strict compté une fois, annulée et en attente exclues', dec.locations === 2 && dec.annulations === 1);
+  t('stats : CA sans l\'adhésion prise avec la réservation, salles / coworking', nov.ca === 115 && nov.salles === 1 && nov.coworking === 1);
+  t('stats : heures et personnes accueillies', dec.heures === 3 && dec.personnes === 10);
+  t('stats : semaine = 7 derniers jours (locations, demandes, visites, adhésions, à venir)',
+    st.semaine.locations === 1 && st.semaine.demandes === 2 && st.semaine.visites === 1 && st.semaine.adhesions === 1 && st.semaine.aVenir === 1);
+  t('stats : visites par mois et par source (au-delà de 12 mois ignorées)',
+    dec.visites === 1 && dec.mobile === 1 && nov.visites === 1 && st.sources.direct === 1 && !st.sources.salon);
+  t('stats : par espace', st.parEspace.bourdelle.locations === 1 && st.parEspace.gouges.locations === 1);
+  const html = sandbox.rapportStatsHtml_(JSON.parse(JSON.stringify(st)));
+  t('rapport : HTML avec semaine, récap mensuel et graphiques',
+    /7 derniers jours/.test(html) && /capitulatif mensuel/.test(html) && /Visites du site par mois/.test(html) && !/undefined|NaN/.test(html));
+}
 console.log(`\n${ko === 0 ? 'TOUS LES TESTS PASSENT' : ko + ' TEST(S) EN ÉCHEC'}`);
 process.exit(ko === 0 ? 0 : 1);
