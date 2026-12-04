@@ -102,7 +102,7 @@ Précisions / Besoins spéciaux
 
 Ajouter l'accès badge 24h/7j (+5€/mois)
 
-Inclure l'adhésion Génie (à partir de 15€/an — accès aux tarifs adhérent)
+Inclure l'adhésion Génie : 50 €/an, ajoutés au total (tarifs adhérent). Autre formule, de 15 à 150 € : [page Adhérer](adherer.html)
 
 ## ✅ Vérification avant envoi
 
