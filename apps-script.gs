@@ -747,6 +747,24 @@ function genererLienMembre_(email, type, cle) {
   return { erreur: corps.msg || corps.message || corps.error_description || ('Supabase HTTP ' + code) };
 }
 
+// Invitation depuis l'onglet Archipel de l'espace membres (sans accès à l'admin du site).
+// On présente à Supabase la session du membre : seul un e-mail inscrit dans la table
+// archipel_admins obtient « true ». La clé ci-dessous est la clé publique du site.
+var SUPABASE_CLE_PUBLIQUE = 'sb_publishable_nwRbZEkcOrTAAdk_BeWltQ_l09UG4T0';
+
+function archipelInviter(data) {
+  var jeton = String((data && data.jeton) || '');
+  if (!jeton) return { success: false, error: 'Reconnectez-vous à l’espace membres.' };
+  var rep = UrlFetchApp.fetch(SUPABASE_URL_MEMBRES + '/rest/v1/rpc/archipel_est_admin', {
+    method: 'post', contentType: 'application/json', payload: '{}',
+    headers: { apikey: SUPABASE_CLE_PUBLIQUE, Authorization: 'Bearer ' + jeton },
+    muteHttpExceptions: true
+  });
+  if (rep.getResponseCode() !== 200 || rep.getContentText().trim() !== 'true')
+    return { success: false, error: 'Réservé aux admins. Si vous l’êtes, reconnectez-vous.' };
+  return adminInviterMembres({ emails: data.emails });
+}
+
 // ============================================================
 // POINT D'ENTRÉE POST
 // ============================================================
@@ -787,6 +805,7 @@ function doPost(e) {
       case 'EQUIPE_LISTE': case 'EQUIPE_AJOUTER': case 'EQUIPE_NOUVEAU_CODE': case 'EQUIPE_RETIRER': case 'JOURNAL': return ok(routeAdmin(data));
       case 'ADMIN_UPDATE_STATUS': case 'ENVOYER_DOCUMENTS': case 'RENVOYER_CODES': case 'CODE_VISITEUR': return ok(routeAdmin(data));
       case 'INVITER_MEMBRES': return ok(routeAdmin(data));
+      case 'ARCHIPEL_INVITER': return ok(archipelInviter(data));
       default: return ok({ success: false, error: 'Action inconnue: ' + data.action });
     }
   } catch (err) {
@@ -934,7 +953,7 @@ function enCache_(nom, calculer) {
 var ACTIONS_LECTURE = {
   GET_PROFIL: 1, GET_RESERVATIONS_CLIENT: 1, GET_TARIFS_NEGOCIES: 1,
   EQUIPE_LISTE: 1, JOURNAL: 1, ADMIN_LOGIN: 1, DEMANDER_LIEN: 1,
-  SALON_VISITE: 1, SALON_RAPPEL: 1
+  SALON_VISITE: 1, SALON_RAPPEL: 1, ARCHIPEL_INVITER: 1
 };
 
 // ============================================================

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://script.google.com https://script.googleusercontent.com; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex,nofollow">
 <title>Archipel — Espace membres Génie</title>
@@ -63,6 +63,17 @@
         <button class="gm-btn gm-btn-ghost" type="button" onclick="window.print()">Imprimer</button>
       </span>
     </div>
+
+    <form class="gm-card" id="gm-invite" style="display:none">
+      <div class="gm-card-title">✉️ Inviter de nouveaux membres</div>
+      <div class="gm-field">
+        <label for="gm-invite-emails">Leur e-mail (plusieurs possibles, séparés par une virgule ou à la ligne)</label>
+        <textarea class="gm-textarea" id="gm-invite-emails" rows="2" style="min-height:0" placeholder="prenom@exemple.fr"></textarea>
+      </div>
+      <button class="gm-btn gm-btn-primary" id="gm-invite-btn" type="submit">Envoyer l'invitation</button>
+      <div class="gm-alert" id="gm-invite-alert" style="white-space:pre-line"></div>
+      <p class="gm-arch-note">Chaque personne reçoit un e-mail du Génie avec un bouton pour entrer dans l'espace membres.</p>
+    </form>
 
     <div class="gm-grid-2">
       <div>
@@ -166,7 +177,7 @@
 .gm-arch-note{font-size:12px;color:var(--muted);margin:12px 0 0}
 mark{background:var(--gold-l);padding:0 2px;border-radius:3px}
 @media(max-width:800px){.gm-ile-form{position:static}.gm-arch-tools{flex-direction:column;align-items:stretch}}
-@media print{.gm-header,.gm-admin-bar,.gm-ile-form,.gm-arch-tools,.gm-ile-actions,footer{display:none!important}.gm-grid-2{display:block}.gm-ile{break-inside:avoid}}
+@media print{.gm-header,.gm-admin-bar,#gm-invite,.gm-ile-form,.gm-arch-tools,.gm-ile-actions,footer{display:none!important}.gm-grid-2{display:block}.gm-ile{break-inside:avoid}}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -316,12 +327,34 @@ if (window.GenieAuth.notConfigured) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
 
+  const API = 'https://script.google.com/macros/s/AKfycbyJ-Dk-yZZNdfxFigchP953rNyjSLJv4oOVUbxzuAbX4kuBfwTFBJvnnLuJMLWRnd9c4w/exec';
+  $('gm-invite').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const emails = $('gm-invite-emails').value.trim(), btn = $('gm-invite-btn'), al = $('gm-invite-alert');
+    const show = (msg, ok) => { al.classList.remove('ok', 'err'); al.textContent = msg; al.classList.add('show', ok ? 'ok' : 'err'); };
+    if (!emails) { $('gm-invite-emails').focus(); return; }
+    btn.disabled = true; btn.textContent = 'Envoi en cours…';
+    try {
+      const { data: { session } } = await window.genieDb.auth.getSession();
+      // pas d'en-tête Content-Type : Apps Script n'accepte pas la pré-requête CORS
+      const res = await (await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'ARCHIPEL_INVITER', jeton: session && session.access_token, emails }) })).json();
+      if (!res.success) show(res.error || 'Invitation impossible.');
+      else {
+        const allOk = res.resultats.every(r => r.ok);
+        show(res.resultats.map(r => (r.ok ? '✓ ' : '✗ ') + r.email + ' : ' + r.message).join(String.fromCharCode(10)), allOk);
+        if (allOk) $('gm-invite-emails').value = '';
+      }
+    } catch (err) { show('Connexion impossible, réessayez dans un instant.'); }
+    btn.disabled = false; btn.textContent = "Envoyer l'invitation";
+  });
+
   window.GenieAuth.guard(async (user, name) => {
     me = user; myName = name;
     $('gm-user-box').style.display = 'flex';
     const { data: adm } = await window.genieDb.rpc('archipel_est_admin');
     isAdmin = adm === true;
     $('gm-admin-bar').style.display = isAdmin ? '' : 'none';
+    $('gm-invite').style.display = isAdmin ? '' : 'none';
     await load();
   });
 }
