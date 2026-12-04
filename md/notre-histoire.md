@@ -2,7 +2,7 @@
 title: Notre histoire — un tiers-lieu ESS viable | Génie Montauban
 description: Comment est né le Génie, qui s'y retrouve, et comment ce tiers-lieu ESS de Montauban s'organise pour atteindre l'équilibre financier. Le récit complet, chiffres compris.
 url: https://genie-montauban.fr/notre-histoire.html
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 source: miroir markdown — version texte pour moteurs IA
 ---
 
@@ -56,7 +56,7 @@ On n'a presque pas communiqué là-dessus, c'est venu surtout par le bouche-à-o
 
 Si vous lisez cet article en vous demandant si le Génie pourrait être votre prochain bureau, voici concrètement ce que ça implique.
 
-Le loyer moyen est de 350 € par mois, tout compris : charges, accès, usage des espaces communs. Sur notre grille tarifaire 2026, un bail 3/6/9 revient à 15 €/m² quel que soit le bureau, du 12 m² à 180 € au 24 m² à 432 €. Un bail à l'année tourne autour de 17 €/m², un bail mensuel à 18 €/m². À Montauban, des bureaux individuels comparables (12 à 30 m²) se louent plutôt entre 19 et 22 €/m² sur le marché classique : même notre formule la plus flexible, le bail mensuel, reste en dessous.
+Le loyer moyen est de 350 € par mois, tout compris : charges, accès, usage des espaces communs. Sur notre grille tarifaire 2026, un engagement de 3 ans revient à 15 €/m² hors charges quel que soit le bureau, du 15 m² à 225 € au 24 m² à 360 €. Un engagement d'un an revient à 17 €/m², la formule mensuelle à 18 €/m². À Montauban, des bureaux individuels comparables (12 à 30 m²) se louent plutôt entre 19 et 22 €/m² sur le marché classique : même notre formule la plus flexible, au mois, reste en dessous.
 
 L'accès est autonome, 24h/24 et 7j/7, grâce aux serrures électroniques qu'on a installées : pas besoin de caler vos horaires sur ceux de quelqu'un d'autre. Vous avez accès à une salle de réunion équipée pour la visio, à un photocopieur commun, à une terrasse et un coin café sur le rooftop.
 

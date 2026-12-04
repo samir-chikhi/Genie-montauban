@@ -2,7 +2,7 @@
 title: Coworking à Montauban dès 4 €/h, sans abonnement — Génie
 description: Coworking à 200 m de la gare de Montauban : 4 €/h, 9 € la demi-journée, 15 € la journée. Wifi fibre, café, accès PMR, sans abonnement. Réservez en ligne.
 url: https://genie-montauban.fr/coworking-nomade.html
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 source: miroir markdown — version texte pour moteurs IA
 ---
 
@@ -27,7 +27,7 @@ Une matinée ou un après-midi de travail concentré.
 [Choisir mon créneau](#resa)
 
 Pass journée
-8h–19h (sam. 9h–17h), entrées/sorties libres
+8h–19h (samedi sur réservation), entrées/sorties libres
 15 €
 Une journée complète de télétravail, sans compter les heures.
 [Choisir mon créneau](#resa)
@@ -87,7 +87,7 @@ Wifi fibre
 
 Les impressions sont possibles, payantes, quand l'équipe d'accueil est présente.  
 **Besoin d'entrer tôt, tard ou le dimanche ?** Badge d'accès 24/7 : +5 €/mois, caution 50 €. [Nous en parler](reservation.html).  
-**Annulation** gratuite jusqu'à 48 h avant → avoir valable un an.  
+**Annulation** : remboursement intégral plus de 7 jours avant, avoir valable un an jusqu'à 48 h avant ([CGV, art. 7](cgv.html)).  
 **Vous êtes 3 ou plus ?** [Réservez plutôt une salle de réunion](salles.html). Vous venez tous les jours ? Un [bureau privé à louer](bureau-prive.html) peut revenir moins cher.
 
 [→ Réserver ma place à L'Escale](#offre)

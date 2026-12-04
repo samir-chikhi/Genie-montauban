@@ -2,7 +2,7 @@
 title: Réserver un espace — Génie Montauban
 description: Réservez un espace au tiers-lieu Génie Montauban : coworking, salles de réunion, bureaux. Réservation en ligne simple et rapide.
 url: https://genie-montauban.fr/reservation.html
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 source: miroir markdown — version texte pour moteurs IA
 ---
 
@@ -32,15 +32,15 @@ Non-adhérent
 
 Adhérent Génie
 
-≈ −20% de réduction
+Tarif réduit, adhésion à jour
 
-−20%
+Réduit
 
 Locataire Génie
 
-Bureau privatif ≈ −50%
+Titulaire d'un bureau privatif
 
-−50%
+Locataire
 
 Asso Villebourbon & syndicats
 

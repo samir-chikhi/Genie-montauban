@@ -2,7 +2,7 @@
 title: Tarifs coworking, salles et bureaux à Montauban — Génie
 description: Tous les prix du Génie à Montauban : coworking dès 4 €/h, salles de réunion dès 20 €/h, bureaux privés, domiciliation. Tarifs adhérents et associations.
 url: https://genie-montauban.fr/tarifs.html
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 source: miroir markdown — version texte pour moteurs IA
 ---
 
@@ -35,9 +35,9 @@ Voici la grille complète : salles de réunion, coworking, bureaux nomades et bu
 Votre profil :
 
 Tarif plein
-Adhérent (~−20%)
-Locataire (−50%)
-Association 82
+Adhérent
+Locataire
+Asso Villebourbon / syndicat
 
 Non-adhérent · tarif standard
 
@@ -45,7 +45,7 @@ Non-adhérent · tarif standard
 
 Photos, jauges et équipements : [nos salles de réunion à Montauban](salles.html).
 
-| Salle / Capacité | Durée | Tarif plein | Adhérent ~−20% | Locataire −50% | Asso Villebourbon |
+| Salle / Capacité | Durée | Tarif plein | Adhérent | Locataire | Asso Villebourbon |
 | --- | --- | --- | --- | --- | --- |
 | Antoine Bourdelle (0-02)Grande salle · 40 pers. | À l'heure | 45 € | 30 € | 20 € | Gratuit\* |
 | Demi-journée (4h) | 150 € | 90 € | 70 € | Gratuit\* |
@@ -54,9 +54,6 @@ Photos, jauges et équipements : [nos salles de réunion à Montauban](salles.ht
 | Demi-journée (4h) | 100 € | 60 € | 45 € | Gratuit\* |
 | Journée (8h) | 180 € | 100 € | 80 € | Gratuit\* |
 | Olympe de Gouges (1-12)Salle de réunion · 10-15 pers. | À l'heure | 30 € | 20 € | 15 € | Gratuit\* |
-| Demi-journée (4h) | 100 € | 60 € | 45 € | Gratuit\* |
-| Journée (8h) | 180 € | 100 € | 80 € | Gratuit\* |
-| Antoine Lavoisier (0-04)Salle / bureau privé · 19 m² | À l'heure | 30 € | 20 € | 15 € | Gratuit\* |
 | Demi-journée (4h) | 100 € | 60 € | 45 € | Gratuit\* |
 | Journée (8h) | 180 € | 100 € | 80 € | Gratuit\* |
 | Maria Montessori (−1-14)PMR ♿ · 4 pers. | À l'heure | 20 € | 15 € | 10 € | Gratuit\* |
@@ -74,23 +71,23 @@ Photos, jauges et équipements : [nos salles de réunion à Montauban](salles.ht
 
 Tarifs HC (hors charges). L'adhésion à l'association Génie est requise pour le tarif adhérent (à partir de 15 €/an — tarif progressif selon situation). L'adhésion est rentabilisée dès 2 utilisations mensuelles.
 
-🔑 Bureaux privatifs en bail — jusqu'à 20% d'économie
+🔑 Bureaux privatifs — jusqu'à 17 % d'économie
 
-Loyers des bureaux à l'année : hors charges (charges = loyer + 23 % : électricité, fibre, eau, ménage). Tarifs à l'heure, à la demi-journée et à la journée : TTC, tout compris.
+Loyers des bureaux à l'année : hors charges (charges = loyer + 23 % : électricité, fibre, eau, ménage). Tarifs à l'heure, à la demi-journée et à la journée : tout compris, sans TVA (association exonérée, art. 261-7-1° du CGI).
 
 #### Tarifs au m² HC · toutes surfaces
 
 TCC = loyer HC + 23% (électricité, fibre, eau, ménage)
 
-Bail 3/6/9 — Meilleur tarif
+Engagement 3 ans — Meilleur tarif
 
 15 €/m²/mois HC
 
-Engagement minimal 3 mois
+Convention de 3 ans, renouvelable
 
 Tarif le plus avantageux
 
-Bail 1 an
+Engagement 1 an
 
 17 €/m²/mois HC
 
@@ -102,11 +99,11 @@ Mensuel sans engagement
 
 Flexibilité maximale
 
-| Bureau | Surface | Bail mensuel (18 €/m²) | Bail 1 an (17 €/m²) | Bail 3/6/9 (15 €/m²) ★ |
+| Bureau | Surface | Mensuel (18 €/m²) | 1 an (17 €/m²) | 3 ans (15 €/m²) ★ |
 | --- | --- | --- | --- | --- |
 | Louise Michel (0-01) Loué | 15 m² | Actuellement loué — écrivez-nous pour être prévenu d'une disponibilité | | |
 | Philippe Meirieu (0-03) Loué | 24 m² | Actuellement loué — écrivez-nous pour être prévenu d'une disponibilité | | |
-| Antoine Lavoisier (0-04) | 19 m² | 342 €/mois HC | 323 €/mois HC | 285 €/mois HC |
+| Antoine Lavoisier (0-04) Loué | 19 m² | Actuellement loué — écrivez-nous pour être prévenu d'une disponibilité | | |
 | Aimé Césaire (1-07) Loué | 17 m² | Actuellement loué — écrivez-nous pour être prévenu d'une disponibilité | | |
 | Condorcet (1-08) Loué | 17 m² | Actuellement loué — écrivez-nous pour être prévenu d'une disponibilité | | |
 | Baden Powell (1-09) Loué | 16 m² | Actuellement loué — écrivez-nous pour être prévenu d'une disponibilité | | |
@@ -128,7 +125,15 @@ Flexibilité maximale
 
 Accès 24h/7j (badge)
 
-5 €/mois
+5 €/mois · caution 50 €
+
+Domiciliation d'entreprise ou d'association
+
+45 €/mois, selon convention
+
+Nettoyage exceptionnel (espace non remis en état)
+
+50 € forfaitaire
 
 Fournitures (mobilier, paperboard, vidéoprojecteur)
 
@@ -140,8 +145,8 @@ Légende des profils
 
 **Adhérent** : membre à jour de cotisation (à partir de 15 €/an)
 
-**Locataire** : titulaire d'un bail privatif au Génie
+**Locataire** : titulaire d'une convention d'occupation de bureau au Génie
 
 **Asso Villebourbon / syndicat d'employés et d'ouvriers\* Gratuit** : adhésion Génie (50€/an) + réservation 72h avant + sous réserve disponibilité. La gratuité ne s'applique ni aux associations extérieures au quartier Villebourbon, ni aux syndicats patronaux ou professionnels.
 
-Loyers des bureaux à l'année : hors charges (charges = loyer + 23 % : électricité, fibre, eau, ménage). Tarifs à l'heure, à la demi-journée et à la journée : TTC, tout compris. Tarifs en vigueur au 1er mai 2026 — modifiables par décision du Conseil d'Administration de l'Association Génie. Contact : contact@genie-montauban.fr · 06 51 50 97 18
+Loyers des bureaux à l'année : hors charges (charges = loyer + 23 % : électricité, fibre, eau, ménage). Tarifs à l'heure, à la demi-journée et à la journée : tout compris, sans TVA (association exonérée, art. 261-7-1° du CGI). Grille V2026-12 du 4 décembre 2026 (montants inchangés depuis le 1er mai 2026) — modifiables par décision du Conseil d'Administration de l'Association Génie. Contact : contact@genie-montauban.fr · 06 51 50 97 18

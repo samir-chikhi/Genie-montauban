@@ -2,7 +2,7 @@
 title: Location salle de réunion Montauban, dès 20 €/h — Génie
 description: 5 salles de 4 à 40 personnes à 200 m de la gare de Montauban : écran ou vidéoprojecteur, paperboard, accès PMR. À l'heure, demi-journée ou journée, réservation en ligne.
 url: https://genie-montauban.fr/salles.html
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 source: miroir markdown — version texte pour moteurs IA
 ---
 
@@ -14,7 +14,7 @@ De 4 à 40 personnes, à l'heure, à la demi-journée ou à la journée. Réserv
 
 [Réserver une salle](reservation.html) [Demander un devis](#devis)
 
-Cinq salles
+Quatre salles
 
 ## Choisissez selon le nombre de personnes
 
@@ -81,21 +81,6 @@ De plain-pied, entrée dédiée. Entretiens, petit comité. Réservable à la jo
 - Adhérent, 1 h**15 €**
 
 [Réserver](reservation.html?espace=montessori)
-
-19m²RDC
-
-### Antoine Lavoisier
-
-Chimiste, 1743–1794
-
-Salle de réunion, de formation ou bureau privé à la journée.
-
-- 1 heure**30 €**
-- ½ journée**100 €**
-- Journée**180 €**
-- Adhérent, 1 h**20 €**
-
-[Réserver](reservation.html?espace=lavoisier)
 
 Tarif locataire et grille complète : [tous les tarifs](tarifs.html)
 

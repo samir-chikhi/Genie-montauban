@@ -2,7 +2,7 @@
 title: Bureau à louer à Montauban, meublé, dès 216 €/mois — Génie
 description: Bureaux meublés disponibles maintenant, à 200 m de la gare de Montauban. Au mois, sans long engagement ; fibre, eau et ménage inclus dans les charges. Visite en semaine.
 url: https://genie-montauban.fr/bureau-prive.html
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 source: miroir markdown — version texte pour moteurs IA
 ---
 
@@ -10,30 +10,15 @@ source: miroir markdown — version texte pour moteurs IA
 
 # Un bureau fermé à vous, à 200 m de la gare.
 
-Bureaux meublés de 12 à 24 m², au mois, à l'année ou en bail 3/6/9. Plus vous vous engagez longtemps, plus le loyer baisse.
+Bureaux meublés de 12 à 24 m², au mois, à l'année ou avec un engagement de 3 ans. Plus vous vous engagez longtemps, plus le loyer baisse.
 
 [Demander une visite](#visite)  [06 51 50 97 18](tel:+33651509718)
 
 Disponibles maintenant
 
-## Trois espaces libres
+## Deux espaces libres
 
 Loyers mensuels hors charges (charges : loyer + 23 %, pour l'électricité, la fibre, l'eau et le ménage). Chaque bureau porte le nom d'une figure de l'éducation et de l'émancipation.
-
-19m²Bureau 0-04  
-Rez-de-chaussée
-
-Disponible
-
-### Antoine Lavoisier
-
-Chimiste, 1743–1794
-
-- Bail mensuel**342 €**
-- Bail 1 an**323 €**
-- Bail 3/6/9**285 €**
-
-[Visiter](#visite) [À la journée](reservation.html?espace=lavoisier)
 
 12m²Bureau -1-14  
 Rez-de-jardin · PMR
@@ -61,13 +46,13 @@ Disponible
 
 Pédagogue, 1896–1966
 
-- Bail mensuel**432 €**
-- Bail 1 an**408 €**
-- Bail 3/6/9**360 €**
+- Mensuel**432 €**
+- 1 an**408 €**
+- 3 ans**360 €**
 
 [Visiter](#visite)[À l'heure](reservation.html?espace=freinet)
 
-Actuellement loués : Philippe Meirieu (24 m²), Louise Michel (15 m²), Aimé Césaire (17 m²), Condorcet (17 m²), Baden Powell (16 m²) et Maryse Condé (partagé par MUSIVA, Génie, Topogramme et Myself). [Être prévenu quand l'un se libère](#visite)
+Actuellement loués : Philippe Meirieu (24 m²), Antoine Lavoisier (19 m²), Louise Michel (15 m²), Aimé Césaire (17 m²), Condorcet (17 m²), Baden Powell (16 m²) et Maryse Condé (partagé par MUSIVA, Génie, Topogramme et Myself). [Être prévenu quand l'un se libère](#visite)
 
 ## Ce qui est compris
 
@@ -75,7 +60,7 @@ Actuellement loués : Philippe Meirieu (24 m²), Louise Michel (15 m²), Aimé C
 - Tisanerie Jean Macé, imprimante, café, terrasse sur le toit
 - Salles de réunion au tarif locataire
 - Badge d'accès 24 h/24, 7 j/7 en option (5 €/mois)
-- Pas de bail 3/6/9 obligatoire : on peut commencer au mois
+- Pas d'engagement long obligatoire : on peut commencer au mois
 - Domiciliation possible pour votre structure
 
 ## Comment ça se passe
@@ -97,10 +82,10 @@ Téléphone
 
 Bureau qui vous intéresse
 Je ne sais pas encore
-Antoine LavoisierMaria MontessoriCélestin FreinetListe d'attente
+Maria MontessoriCélestin FreinetListe d'attente
 Pour quand ?
 
 Durée envisagée
-Au mois, pour commencer1 anBail 3/6/9Je ne sais pas
+Au mois, pour commencer1 anEngagement 3 ansJe ne sais pas
 Votre activité, en une phrase
 Envoyer ma demande

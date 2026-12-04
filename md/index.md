@@ -2,7 +2,7 @@
 title: Génie, tiers-lieu à Montauban : coworking, bureaux, salles
 description: Tiers-lieu associatif à 200 m de la gare de Montauban : coworking dès 4 €/h, bureaux au mois, salles de 4 à 40 personnes, aide aux projets et ateliers.
 url: https://genie-montauban.fr/
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 source: miroir markdown — version texte pour moteurs IA
 ---
 
@@ -162,17 +162,17 @@ Demi-journée, semaine, mois
 
 ### Bureau nomade
 
-dès 12 € / demi-journée, adhérent
+dès 15 € / demi-journée, adhérent
 
 Un bureau fermé rien que pour vous : Maria Montessori (12 m², accessible PMR). Sans engagement.
 
-Mois, an ou 3/6/9
+Mois, 1 an ou 3 ans
 
 ### Bureau privatif
 
 dès 15 € / m² / mois
 
-Huit bureaux de 12 à 24 m² sur trois niveaux. Plus le bail est long, plus le prix baisse. Formule « un jour par semaine » pour tester avant de s'installer.
+Huit bureaux de 12 à 24 m² sur trois niveaux. Plus l'engagement est long, plus le prix baisse. Formule « un jour par semaine » pour tester avant de s'installer.
 
 Inclus partout
 
@@ -418,8 +418,8 @@ Salles de réunion et de formation
 | Salle | À l'heure | Demi-journée (4 h) | Journée (8 h) |
 | --- | --- | --- | --- |
 | Antoine Bourdelle40 personnes | 45 · 30 · 20 € | 150 · 90 · 70 € | 250 · 150 · 120 € |
-| Célestin Freinet20 personnes | 30 · 20 · 15 € | 100 · 60 · 45 € | 180 · 100 · 80 € |
-| Olympe de Gouges20 personnes | 30 · 20 · 15 € | 100 · 60 · 45 € | 180 · 100 · 80 € |
+| Célestin Freinet10 à 15 personnes | 30 · 20 · 15 € | 100 · 60 · 45 € | 180 · 100 · 80 € |
+| Olympe de Gouges10 à 15 personnes | 30 · 20 · 15 € | 100 · 60 · 45 € | 180 · 100 · 80 € |
 | Maria Montessori4 personnes · accessible PMR | 20 · 15 · 10 € | 60 · 45 · 30 € | 100 · 80 · 70 € |
 
 \* Sur réservation et selon les disponibilités. Convention d'usage possible pour un créneau régulier.
@@ -445,9 +445,9 @@ Bureaux privatifs · loyer mensuel hors charges
 
 | Durée d'engagement | Prix au m² | Exemple : 15 m² |
 | --- | --- | --- |
-| Bail mensuel | 18 € / m² | 270 € / mois |
-| Bail 1 an | 17 € / m² | 255 € / mois |
-| Bail 3/6/9 | 15 € / m² | 225 € / mois |
+| Mensuel | 18 € / m² | 270 € / mois |
+| 1 an | 17 € / m² | 255 € / mois |
+| 3 ans | 15 € / m² | 225 € / mois |
 
 Huit bureaux de 12 à 24 m². Formule « un jour par semaine » possible pour tester.
 
