@@ -1239,7 +1239,49 @@ function plageLigne(typeDuree, heureDebut, heureFin) {
   return [d, d + 60];
 }
 
-// Liste lisible des occupations qui chevauchent [debMin, finMin[ : c'est le
+// Période couverte par une réservation, dates ISO incluses. Un forfait
+// « semaine » occupe 7 jours à partir de sa date, un forfait « mois » court
+// jusqu'à la veille du même jour le mois suivant (31/01 → 28/02). Avant le
+// 04/12/2026, ces forfaits ne bloquaient que leur premier jour.
+function periodeResa(typeDuree, dateStr) {
+  var d = dateISO(dateStr);
+  var t = String(typeDuree || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || (t !== 'semaine' && t !== 'mois')) return [d, d];
+  var y = +d.slice(0, 4), m = +d.slice(5, 7) - 1, j = +d.slice(8, 10), fin;
+  if (t === 'semaine') fin = new Date(y, m, j + 6, 12);
+  else {
+    var dernier = new Date(y, m + 2, 0, 12).getDate();      // dernier jour du mois suivant
+    fin = j <= dernier ? new Date(y, m + 1, j - 1, 12) : new Date(y, m + 1, dernier, 12);
+  }
+  return [d, Utilities.formatDate(fin, 'Europe/Paris', 'yyyy-MM-dd')];
+}
+
+// Liste des dates ISO d'une période [début, fin] (au plus 62 jours).
+function joursPeriode(periode) {
+  var out = [], d = periode[0];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return out;
+  var x = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), 12);
+  for (var k = 0; k < 62; k++) {
+    var iso = Utilities.formatDate(x, 'Europe/Paris', 'yyyy-MM-dd');
+    if (iso > periode[1]) break;
+    out.push(iso);
+    x = new Date(x.getFullYear(), x.getMonth(), x.getDate() + 1, 12);
+  }
+  return out;
+}
+
+// Contrôle sur toute la période d'une demande (un jour, une semaine ou un
+// mois) : renvoie les conflits du jour le plus chargé, avec .places et .jour.
+function chevauchementsPeriode(rows, cle, typeDuree, dateStr, debMin, finMin, exclu) {
+  var pire = []; pire.places = 0; pire.jour = dateISO(dateStr);
+  joursPeriode(periodeResa(typeDuree, dateStr)).forEach(function(jour) {
+    var p = listerChevauchements(rows, cle, jour, debMin, finMin, exclu);
+    if (p.places > pire.places) { pire = p; pire.jour = jour; }
+  });
+  return pire;
+}
+
+
 // SEUL contrôle de conflit, partagé par le site et par l'admin.
 //   exclu = { email, id } : lignes à ne pas compter (le client lui-même sur le
 //   site, la réservation en cours de modification dans l'admin).
@@ -1252,7 +1294,8 @@ function listerChevauchements(rows, cle, dateStr, debMin, finMin, exclu) {
   for (var i = 1; i < rows.length; i++) {
     var statut = String(rows[i][18] || '');
     if (statut === 'ANNULE' || statut === 'cancelled') continue;
-    if (dateISO(rows[i][10]) !== dateStr) continue;
+    var per = periodeResa(rows[i][11], rows[i][10]);
+    if (dateStr < per[0] || dateStr > per[1]) continue;
     if (cleEspaceRow(rows[i]) !== cle) continue;
     if (exclu.email && String(rows[i][3] || '').toLowerCase() === exclu.email) continue;
     if (exclu.id && String(rows[i][0]) === String(exclu.id)) continue;
@@ -1316,7 +1359,7 @@ function refusSiCreneauPris(rows, resa) {
   var dateStr = dateISO(resa.date);
   if (!cle || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
   var p = plageLigne(resa.typeDuree, resa.heureDebut, resa.heureFin);
-  var pris = listerChevauchements(rows, cle, dateStr, p[0], p[1], { id: resa.id });
+  var pris = chevauchementsPeriode(rows, cle, resa.typeDuree, dateStr, p[0], p[1], { id: resa.id });
   // Salle (capacité 1) : occupée dès qu'il y a une réservation. Espace partagé :
   // on additionne les personnes, celles de la demande comprises.
   var capacite = infoEspace(cle).capacite;
@@ -1324,7 +1367,7 @@ function refusSiCreneauPris(rows, resa) {
   if (!pris.places || pris.places + demandes <= capacite) return null;
   return { success: false, code: 'CRENEAU_OCCUPE', conflits: pris,
            error: 'Créneau déjà pris — ' + (resa.nomEspace || resa.espace) + ' le ' +
-                  formaterDate(dateStr) + ' : ' + pris.slice(0, 3).join(' ; ') };
+                  formaterDate(pris.jour || dateStr) + ' : ' + pris.slice(0, 3).join(' ; ') };
 }
 
 function creerReservation(data) {
@@ -1362,10 +1405,15 @@ function creerReservation(data) {
         'createdAt','updatedAt','calendarEventId',
         'checkoutIntentId','paymentUrl','paymentState','paymentReceiptUrl']);
     }
-    const hFin   = heuresFin(data.heureDebut, data.duree);
     const rows   = sheet.getDataRange().getValues();
     const email  = String(data.email).toLowerCase();
     const cle    = cleEspace(data.espace);
+    // Forfait semaine / mois (coworking) : la place est occupée toute la
+    // période, aux heures d'ouverture (8 h - 19 h), et non quelques heures.
+    const typeResa = (cle && infoEspace(cle) && infoEspace(cle).type === 'nomade' && parseFloat(data.duree) > 8)
+      ? (parseFloat(data.duree) <= 40 ? 'semaine' : 'mois') : 'heure';
+    if (typeResa !== 'heure') data.heureDebut = '08:00';
+    const hFin   = typeResa !== 'heure' ? '19:00' : heuresFin(data.heureDebut, data.duree);
     // Le nom d'espace est ré-affiché tel quel dans « Mon compte » : on le
     // nettoie avant tout enregistrement (audit sécurité 11/2026).
     data.espace    = nettoyerEspace(data.espace, cle);
@@ -1390,7 +1438,8 @@ function creerReservation(data) {
     // Anti double-réservation : capacité de l'espace sur le créneau
     if (cle) {
       const capacite = infoEspace(cle).capacite;
-      if (compterChevauchements(rows, cle, data.date, debMin, finMin, email) >= capacite) {
+      const demandes = capacite > 1 ? Math.max(1, parseInt(data.participants, 10) || 1) : 1;
+      if (chevauchementsPeriode(rows, cle, typeResa, data.date, debMin, finMin, { email: email }).places + demandes > capacite) {
         return { success: false, error: 'CRENEAU_OCCUPE',
                  message: 'Ce créneau vient d\'être réservé. Choisissez un autre horaire ou appelez le ' + CONFIG.TEL + '.' };
       }
@@ -1426,7 +1475,7 @@ function creerReservation(data) {
     sheet.appendRow([id, sanit(data.prenom), sanit(data.nom), sanit(email), sanit(data.tel),
       sanit(data.structure), sanit(data.espace), sanit(data.nomEspace || data.espace),
       sanit(data.typeEspace || 'reunion'), profilFacture,
-      data.date, 'heure', nbH,
+      data.date, typeResa, nbH,
       data.heureDebut, hFin,
       montantServeur === null ? montantClient : montantServeur,
       montantServeur === null ? montantClient : montantServeur,
@@ -1671,11 +1720,19 @@ function indexOccupations_() {
       const dat = dateISO(row[10]);  // robuste (cellule Date ou texte)
       if (!dat) continue;
       if (!occup[esp]) occup[esp] = {};
-      if (!occup[esp][dat]) occup[esp][dat] = [];
       const plage = plageLigne(row[11], row[13], row[14]);   // même règle que le contrôle de conflit
-      for (let cur = plage[0]; cur < plage[1]; cur += 30) {
-        occup[esp][dat].push(pad(Math.floor(cur / 60)) + ':' + pad(cur % 60));
-      }
+      // Espace partagé (L'Escale, 6 places) : un créneau par personne, la page
+      // compte les places. Salle : un seul suffit à la rendre indisponible.
+      const info = infoEspace(esp);
+      const n = info && info.capacite > 1 ? Math.max(1, parseInt(row[19], 10) || 1) : 1;
+      // Forfait semaine / mois : tous les jours de la période sont occupés.
+      joursPeriode(periodeResa(row[11], dat)).forEach(function(jour) {
+        if (!occup[esp][jour]) occup[esp][jour] = [];
+        for (let cur = plage[0]; cur < plage[1]; cur += 30) {
+          const lib = pad(Math.floor(cur / 60)) + ':' + pad(cur % 60);
+          for (let k = 0; k < n; k++) occup[esp][jour].push(lib);
+        }
+      });
     }
     return { success: true, occupations: occup };
   });
@@ -4338,4 +4395,82 @@ function envoyerRapportHebdo() {
   return envoyerEmailSafe(CONFIG.EMAIL_ADMIN,
     '📈 Génie — statistiques de la semaine (' + s.du.slice(8, 10) + '/' + s.du.slice(5, 7) + ' → ' + s.au.slice(8, 10) + '/' + s.au.slice(5, 7) + ')',
     texte, { htmlBody: html, attachments: [pdfDepuisHtml('<html><head><meta charset="utf-8"></head><body>' + html + '</body></html>', nom)] });
+}
+
+// ============================================================
+// ALERTE HEBDOMADAIRE — CRÉNEAUX (04/12/2026)
+// ============================================================
+// Chaque lundi vers 7 h, e-mail à CONFIG.EMAIL_ADMIN si l'onglet Reservations
+// contient :
+//  1. une réservation active sur un espace loué à l'année ou plus loué
+//     (ESPACES_PRIVES : Louise Michel, Lavoisier, Aristote), datée des 7
+//     derniers jours ou à venir — en pratique une saisie manuelle par erreur ;
+//  2. un créneau réservé deux fois dans les 90 prochains jours (salle prise
+//     par deux réservations, ou plus de 6 personnes sur L'Escale), par exemple
+//     après un « enregistrer quand même » dans l'admin.
+// Aucun e-mail quand tout est en ordre. Installation : lancer une fois
+// installerAlerteCreneaux() depuis l'éditeur.
+function installerAlerteCreneaux() {
+  ScriptApp.getProjectTriggers().forEach(function(t) {
+    if (t.getHandlerFunction() === 'alerteHebdoCreneaux') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('alerteHebdoCreneaux').timeBased()
+    .onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).create();
+  var r = alerteHebdoCreneaux();
+  Logger.log('OK — alerte créneaux chaque lundi vers 7 h. Contrôle immédiat : ' + JSON.stringify(r));
+}
+
+// Analyse pure (testable) : renvoie { prives: [...], conflits: [...] }.
+function analyserCreneaux_(rows, aujourdhui, horizonJours) {
+  var x = new Date(+aujourdhui.slice(0, 4), +aujourdhui.slice(5, 7) - 1, +aujourdhui.slice(8, 10), 12);
+  var depuis = Utilities.formatDate(new Date(x.getFullYear(), x.getMonth(), x.getDate() - 7, 12), 'Europe/Paris', 'yyyy-MM-dd');
+  var jusqua = Utilities.formatDate(new Date(x.getFullYear(), x.getMonth(), x.getDate() + horizonJours, 12), 'Europe/Paris', 'yyyy-MM-dd');
+  var prives = [], parJour = {};
+  for (var i = 1; i < rows.length; i++) {
+    var r = rows[i], statut = String(r[18] || '');
+    if (statut === 'ANNULE' || statut === 'cancelled') continue;
+    var cle = cleEspaceRow(r);
+    if (!cle) continue;
+    var per = periodeResa(r[11], r[10]);
+    if (!per[0] || per[1] < depuis) continue;
+    var qui = String((r[1] || '') + ' ' + (r[2] || r[3] || '')).trim();
+    var lib = qui + ' (' + r[0] + ', ' + per[0] + (per[1] !== per[0] ? ' → ' + per[1] : '') + ', ' + (r[13] || '') + '-' + (r[14] || '') + ')';
+    if (ESPACES_PRIVES[cle]) prives.push((r[7] || r[6]) + ' : ' + lib);
+    var pl = plageLigne(r[11], r[13], r[14]);
+    joursPeriode(per).forEach(function(jour) {
+      if (jour < aujourdhui || jour > jusqua) return;
+      var k = cle + '|' + jour;
+      (parJour[k] = parJour[k] || []).push({ d: pl[0], f: pl[1], n: Math.max(1, parseInt(r[19], 10) || 1), lib: lib });
+    });
+  }
+  var conflits = [];
+  Object.keys(parJour).sort().forEach(function(k) {
+    var cle = k.split('|')[0], jour = k.split('|')[1];
+    var cap = infoEspace(cle).capacite, plages = parJour[k];
+    // Une salle : deux réservations qui se chevauchent suffisent.
+    var pic = cap > 1 ? picOccupation(plages, 0)
+      : plages.reduce(function(m, p) {
+          return Math.max(m, plages.filter(function(q) { return q.d < p.f && p.d < q.f; }).length);
+        }, 0);
+    if (pic > cap) conflits.push(cle + ' le ' + jour + ' : ' + pic + (cap > 1 ? ' personnes pour ' + cap + ' places' : ' réservations sur le même créneau')
+      + '\n      ' + plages.map(function(p) { return p.lib; }).join('\n      '));
+  });
+  return { prives: prives, conflits: conflits };
+}
+
+function alerteHebdoCreneaux() {
+  try {
+    var rows = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName('Reservations').getDataRange().getValues();
+    var auj = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');
+    var a = analyserCreneaux_(rows, auj, 90);
+    if (!a.prives.length && !a.conflits.length) return { ok: true, prives: 0, conflits: 0 };
+    var corps = 'Bonjour,\n\nLe contrôle hebdomadaire des réservations du Génie a trouvé :\n\n';
+    if (a.prives.length) corps += '1. Réservations sur un espace loué à l\'année (à annuler ou corriger dans l\'admin) :\n   - '
+      + a.prives.join('\n   - ') + '\n\n';
+    if (a.conflits.length) corps += (a.prives.length ? '2' : '1') + '. Créneaux réservés deux fois (90 prochains jours) :\n   - '
+      + a.conflits.join('\n   - ') + '\n\n';
+    corps += 'Admin : https://genie-montauban.fr/admin.html\n\nMessage automatique envoyé chaque lundi, seulement quand il y a quelque chose à corriger.';
+    envoyerEmailSafe(CONFIG.EMAIL_ADMIN, 'Génie — contrôle des créneaux : ' + (a.prives.length + a.conflits.length) + ' point(s) à corriger', corps);
+    return { ok: true, prives: a.prives.length, conflits: a.conflits.length };
+  } catch (err) { logErreur('alerteHebdoCreneaux', err); return { ok: false, error: err.message }; }
 }

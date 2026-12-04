@@ -347,5 +347,43 @@ console.log('\n--- Statistiques ---');
   t('grille : espaces hors grille toujours reconnus (chevauchements)', sandbox.cleEspace('Antoine Lavoisier') === 'lavoisier' && sandbox.cleEspace('Bureau Aristote') === 'aristote' && sandbox.cleEspace('Louise Michel') === 'michel');
   t('grille : capacité via infoEspace', sandbox.infoEspace('rousseau').capacite === 6 && sandbox.infoEspace('lavoisier').capacite === 1 && sandbox.infoEspace('inconnu') === null);
 }
+// ── Créneaux : périodes, chevauchements, alerte (04/12/2026) ──
+{
+  const L = (id, espace, date, type, hd, hf, statut, n, email) =>
+    [id, 'P', 'N' + id, email || (id + '@x.fr'), '', '', espace, espace, 'reunion', 'plein', date, type, 1, hd, hf, 0, 0, '', statut || 'CONFIRME', n || 1];
+  const H = ['entete'];
+  const P = (a, b) => JSON.stringify(sandbox.periodeResa(a, b));
+  t('période : heure = un jour', P('heure', '2026-12-10') === '["2026-12-10","2026-12-10"]');
+  t('période : semaine = 7 jours', P('semaine', '2026-12-28') === '["2026-12-28","2027-01-03"]');
+  t('période : mois = jusqu\'à la veille du mois suivant', P('mois', '2026-12-10') === '["2026-12-10","2027-01-09"]' && P('mois', '2027-01-31') === '["2027-01-31","2027-02-28"]');
+  const rows = [H, L('A', 'Antoine Bourdelle', '2026-12-10', 'heure', '09:00', '12:00')];
+  const nb = (r, cle, d, a, b) => sandbox.listerChevauchements(r, cle, d, a, b, {}).places;
+  t('salle : créneau chevauchant indisponible', nb(rows, 'bourdelle', '2026-12-10', 11 * 60, 13 * 60) === 1);
+  t('salle : créneau qui suit reste libre', nb(rows, 'bourdelle', '2026-12-10', 12 * 60, 13 * 60) === 0);
+  t('salle : réservation annulée ne bloque pas', nb([H, L('B', 'Antoine Bourdelle', '2026-12-10', 'heure', '09:00', '12:00', 'ANNULE')], 'bourdelle', '2026-12-10', 600, 660) === 0);
+  const mois = [H, L('M', 'Maria Montessori', '2026-12-01', 'mois', '', '')];
+  t('bureau au mois : toute la période est bloquée', nb(mois, 'montessori', '2026-12-18', 600, 660) === 1 && nb(mois, 'montessori', '2027-01-01', 600, 660) === 0);
+  const refus = sandbox.refusSiCreneauPris(mois, { espace: 'Maria Montessori', date: '2026-12-22', typeDuree: 'heure', heureDebut: '10:00', heureFin: '11:00' });
+  t('admin : refus d\'une heure pendant un mois loué', !!refus && refus.code === 'CRENEAU_OCCUPE');
+  const refus2 = sandbox.refusSiCreneauPris([H, L('X', 'Maria Montessori', '2026-12-16', 'heure', '10:00', '11:00')], { espace: 'Maria Montessori', date: '2026-12-14', typeDuree: 'semaine' });
+  t('admin : refus d\'une semaine qui recouvre une heure déjà louée', !!refus2 && /16/.test(refus2.error));
+  t('admin : « enregistrer quand même » reste possible', sandbox.refusSiCreneauPris(mois, { espace: 'Maria Montessori', date: '2026-12-22', typeDuree: 'heure', heureDebut: '10:00', heureFin: '11:00', forcer: true }) === null);
+  const esc = [H, L('S1', 'rousseau', '2026-12-01', 'mois', '08:00', '19:00'), L('S2', 'rousseau', '2026-12-07', 'semaine', '08:00', '19:00', 'CONFIRME', 2)];
+  for (let k = 1; k <= 3; k++) esc.push(L('E' + k, 'rousseau', '2026-12-09', 'heure', '09:00', '13:00'));
+  t('Escale : abonnés au mois et à la semaine comptés chaque jour', nb(esc, 'rousseau', '2026-12-09', 600, 660) === 6);
+  t('Escale : 6 places au plus fort, pas une de plus', nb(esc, 'rousseau', '2026-12-09', 14 * 60, 15 * 60) === 3);
+  const an = sandbox.analyserCreneaux_([H,
+    L('LM', 'Louise Michel', '2026-12-15', 'heure', '10:00', '12:00'),
+    L('D1', 'Célestin Freinet', '2026-12-20', 'heure', '10:00', '12:00'),
+    L('D2', 'Célestin Freinet', '2026-12-20', 'heure', '11:00', '13:00'),
+    L('OK', 'Olympe de Gouges', '2026-12-20', 'heure', '10:00', '12:00'),
+    L('V', 'Antoine Lavoisier', '2026-10-01', 'heure', '10:00', '12:00')], '2026-12-07', 90);
+  t('alerte : réservation sur Louise Michel signalée (ancienne ignorée)', an.prives.length === 1 && /LM/.test(an.prives[0]));
+  t('alerte : double réservation de salle signalée', an.conflits.length === 1 && /freinet le 2026-12-20/.test(an.conflits[0]));
+  const an2 = sandbox.analyserCreneaux_(esc, '2026-12-07', 90);
+  t('alerte : Escale à 6 personnes = pas d\'alerte', an2.conflits.length === 0);
+  esc.push(L('E4', 'rousseau', '2026-12-09', 'heure', '10:00', '11:00'));
+  t('alerte : Escale à 7 personnes = alerte', sandbox.analyserCreneaux_(esc, '2026-12-07', 90).conflits.length === 1);
+}
 console.log(`\n${ko === 0 ? 'TOUS LES TESTS PASSENT' : ko + ' TEST(S) EN ÉCHEC'}`);
 process.exit(ko === 0 ? 0 : 1);
