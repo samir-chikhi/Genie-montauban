@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex,nofollow">
+<title>Archipel — Espace membres Génie</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700;1,900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/membres.css">
+<link rel="stylesheet" href="assets/css/footer.css">
+</head>
+<body class="gm-body">
+
+<header class="gm-header">
+  <a href="espace-membres.html" class="gm-brand">
+    <img src="logo.png" alt="Génie Montauban" style="height:32px;width:auto">
+    <span><span class="gm-brand-name">Génie</span><span class="gm-brand-sub">Espace membres</span></span>
+  </a>
+  <button class="gm-burger" id="gm-burger" aria-label="Menu">☰</button>
+  <nav class="gm-nav" id="gm-nav">
+    <a href="espace-membres.html">Accueil</a>
+    <a href="membres-articles.html">Articles</a>
+    <a href="membres-calendrier.html">Qui mange au Génie ?</a>
+    <a href="membres-a-voir.html">À voir, à faire</a>
+    <a href="membres-archipel.html" class="active">Archipel</a>
+    <a href="membres-chat.html">Discussion</a>
+  </nav>
+  <div class="gm-user" id="gm-user-box" style="display:none">
+    <span class="gm-user-name" id="gm-user-name"></span>
+    <button class="gm-btn-out" id="gm-btn-out">Déconnexion</button>
+  </div>
+</header>
+
+<div id="gm-login" class="gm-login-wrap" style="display:none">
+  <div class="gm-login-box">
+    <h2>Espace membres</h2>
+    <p>Réservé aux membres et locataires du Génie. Entrez votre e-mail : vous recevrez un lien de connexion.</p>
+    <div class="gm-field">
+      <label for="gm-email">Adresse e-mail</label>
+      <input class="gm-input" type="email" id="gm-email" placeholder="prenom@exemple.fr" autocomplete="email">
+    </div>
+    <button class="gm-btn gm-btn-primary" id="gm-btn-send" style="width:100%;justify-content:center">Recevoir mon lien de connexion</button>
+    <div class="gm-alert" id="gm-alert"></div>
+    <p style="font-size:12px;color:var(--muted);margin-top:16px">Pas encore d'accès ? <a href="mailto:contact@genie-montauban.fr?subject=Acc%C3%A8s%20%C3%A0%20l%27espace%20membres&amp;body=Bonjour%2C%0A%0AJe%20souhaite%20acc%C3%A9der%20%C3%A0%20l%27espace%20membres%20du%20G%C3%A9nie.%0APr%C3%A9nom%20et%20nom%20%3A%20%0AE-mail%20%C3%A0%20inviter%20%3A%20%0A%0AMerci%20!">Demander un accès en un clic</a> : l'équipe vous ajoute, puis vous revenez ici saisir votre e-mail.</p>
+  </div>
+</div>
+
+<div id="gm-app" style="display:none">
+  <div class="gm-shell">
+    <span class="gm-eyebrow">Qui fait quoi au Génie</span>
+    <h1 class="gm-h1">L'Archipel</h1>
+    <p class="gm-lede">Chaque membre, chaque association est une île. Dites ce que vous faites, ce que vous pouvez offrir et ce que vous cherchez : les autres îles viendront à vous. Vous pouvez créer autant d'îles que vous voulez et les modifier quand vous voulez.</p>
+
+    <div class="gm-admin-bar" id="gm-admin-bar" style="display:none">
+      <span><b>Mode admin</b> : vous pouvez modifier ou supprimer toutes les îles.</span>
+      <span style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="gm-btn gm-btn-ghost" id="gm-export" type="button">Télécharger (Excel)</button>
+        <button class="gm-btn gm-btn-ghost" type="button" onclick="window.print()">Imprimer</button>
+      </span>
+    </div>
+
+    <div class="gm-grid-2">
+      <div>
+        <div class="gm-card">
+          <div class="gm-arch-tools">
+            <input class="gm-input" id="gm-search" type="search" placeholder="Chercher : théâtre, traduction, local, compta…" aria-label="Chercher dans l'archipel">
+            <a href="#gm-ile-form" class="gm-btn gm-btn-primary">＋ Ajouter une île</a>
+          </div>
+          <p class="gm-arch-count" id="gm-count"></p>
+          <div id="gm-iles"><p class="gm-empty">Chargement…</p></div>
+        </div>
+      </div>
+      <div>
+        <form class="gm-card gm-ile-form" id="gm-ile-form">
+          <div class="gm-card-title" id="gm-form-title">🏝️ Mon île</div>
+          <div class="gm-field">
+            <label for="f-nom">Nom de l'association (ou le vôtre) *</label>
+            <input class="gm-input" id="f-nom" maxlength="120" required placeholder="Ex. Parcourir le monde">
+          </div>
+          <div class="gm-field">
+            <label for="f-fait">Ce que nous faisons *</label>
+            <textarea class="gm-textarea" id="f-fait" maxlength="2000" required placeholder="Ex. Théâtre-forum, clown, action sociale…"></textarea>
+          </div>
+          <div class="gm-field">
+            <label for="f-offre">🎁 Ce que nous pouvons offrir</label>
+            <textarea class="gm-textarea" id="f-offre" maxlength="2000" placeholder="Un savoir-faire, du matériel, un coup de main, un livre…"></textarea>
+          </div>
+          <div class="gm-field">
+            <label for="f-cherche">🔍 Ce que nous cherchons</label>
+            <textarea class="gm-textarea" id="f-cherche" maxlength="2000" placeholder="Des bénévoles, une traduction, un local, des contacts…"></textarea>
+          </div>
+          <div class="gm-field">
+            <label for="f-cnom">Personne contact</label>
+            <input class="gm-input" id="f-cnom" maxlength="120" placeholder="Prénom Nom">
+          </div>
+          <div class="gm-field">
+            <label for="f-tel">Téléphone</label>
+            <input class="gm-input" id="f-tel" type="tel" maxlength="30" placeholder="06 …">
+          </div>
+          <div class="gm-field">
+            <label for="f-mail">E-mail</label>
+            <input class="gm-input" id="f-mail" type="email" maxlength="160" placeholder="contact@…">
+          </div>
+          <div class="gm-field">
+            <label for="f-site">Site internet</label>
+            <input class="gm-input" id="f-site" type="url" maxlength="300" placeholder="https://…">
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="gm-btn gm-btn-primary" id="gm-save" type="submit">Enregistrer mon île</button>
+            <button class="gm-btn gm-btn-ghost" id="gm-cancel" type="button" style="display:none">Annuler</button>
+          </div>
+          <div class="gm-alert" id="gm-form-alert"></div>
+          <p class="gm-arch-note">Visible uniquement par les membres connectés, jamais sur internet.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand-name">Génie</div>
+        <div class="footer-brand-sub">Tiers-lieu d'éducation populaire · Montauban</div>
+        <p class="footer-brand-desc">L'espace membres est réservé aux adhérents et locataires du Génie.</p>
+      </div>
+      <div>
+        <div class="footer-col-title">Espace membres</div>
+        <ul class="footer-links">
+          <li><a href="espace-membres.html">Accueil</a></li>
+          <li><a href="membres-articles.html">Articles</a></li>
+          <li><a href="membres-calendrier.html">Qui mange au Génie ?</a></li>
+          <li><a href="membres-a-voir.html">À voir, à faire</a></li>
+          <li><a href="membres-archipel.html">Archipel</a></li>
+          <li><a href="membres-chat.html">Discussion</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Association Génie Montauban — association loi 1901 relevant de l'ESS</span>
+      <div class="footer-legal"><a href="mentions_legales.html">Mentions légales</a><a href="confidentialite.html">Confidentialité</a></div>
+    </div>
+  </footer>
+</div>
+
+<style>
+.gm-admin-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#FFF6E6;border:1.5px solid var(--gold-l);border-radius:12px;padding:12px 16px;margin:0 0 20px;font-size:14px}
+.gm-arch-tools{display:flex;gap:10px;align-items:center}
+.gm-arch-tools .gm-input{flex:1}
+.gm-arch-tools .gm-btn{white-space:nowrap}
+.gm-arch-count{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+.gm-ile{border:1.5px solid var(--border);border-radius:22px 22px 12px 12px;padding:16px 18px;margin-top:14px;background:#fff}
+.gm-ile h3{font-family:var(--display);font-size:1.15rem;color:var(--navy);margin:0 0 4px}
+.gm-ile-row{margin-top:10px;font-size:14px;line-height:1.6;white-space:pre-wrap}
+.gm-ile-row b{display:block;font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);white-space:normal}
+.gm-ile-row.offre b{color:var(--sage)}
+.gm-ile-row.cherche b{color:var(--brick)}
+.gm-ile-contact{margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);font-size:13.5px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.gm-ile-actions{display:flex;gap:8px;margin-top:12px}
+.gm-ile-actions button{padding:5px 12px;font-size:12.5px}
+.gm-ile-form{position:sticky;top:84px}
+.gm-arch-note{font-size:12px;color:var(--muted);margin:12px 0 0}
+mark{background:var(--gold-l);padding:0 2px;border-radius:3px}
+@media(max-width:800px){.gm-ile-form{position:static}.gm-arch-tools{flex-direction:column;align-items:stretch}}
+@media print{.gm-header,.gm-admin-bar,.gm-ile-form,.gm-arch-tools,.gm-ile-actions,footer{display:none!important}.gm-grid-2{display:block}.gm-ile{break-inside:avoid}}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="assets/js/membres-config.js"></script>
+<script src="assets/js/membres-auth.js"></script>
+<script src="assets/js/membres-utils.js"></script>
+<script>
+document.getElementById('gm-burger').addEventListener('click', () => document.getElementById('gm-nav').classList.toggle('open'));
+
+if (window.GenieAuth.notConfigured) {
+  const el = document.getElementById('gm-login');
+  el.style.display = 'flex';
+  el.innerHTML = '<div class="gm-login-box"><h2>Configuration en attente</h2><p>L\'espace membres n\'est pas encore relié à sa base de données.</p></div>';
+} else {
+  document.getElementById('gm-btn-send').addEventListener('click', async () => {
+    const email = document.getElementById('gm-email').value.trim();
+    const alertEl = document.getElementById('gm-alert');
+    if (!email) return;
+    const err = await window.GenieAuth.sendMagicLink(email);
+    alertEl.classList.remove('ok', 'err');
+    if (err) { alertEl.textContent = (err.status === 429 || /rate limit/i.test(err.message || '')) ? "Trop de liens envoyés récemment. Réessayez dans une heure, ou utilisez le dernier lien reçu par e-mail." : "Cette adresse n'est pas encore invitée. Demandez un accès avec le lien ci-dessous."; alertEl.classList.add('show', 'err'); }
+    else { alertEl.textContent = "Lien envoyé ! Vérifiez votre boîte mail (et les spams)."; alertEl.classList.add('show', 'ok'); }
+  });
+  document.getElementById('gm-btn-out').addEventListener('click', () => window.GenieAuth.signOut());
+
+  const U = window.GenieUtils;
+  const $ = id => document.getElementById(id);
+  const FIELDS = { nom: 'f-nom', fait: 'f-fait', offre: 'f-offre', cherche: 'f-cherche', contact_nom: 'f-cnom', contact_tel: 'f-tel', contact_email: 'f-mail', site: 'f-site' };
+  let me = null, myName = '', isAdmin = false, iles = [], editingId = null;
+
+  const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  function hl(text, q) {
+    const safe = U.escapeHtml(text || '');
+    if (!q) return safe;
+    // surligne la recherche sans casser les accents : on compare sur le texte normalisé, même longueur
+    const n = norm(text || ''), out = [];
+    if (n.length !== (text || '').length) return safe;
+    let i = 0, k;
+    while (q && (k = n.indexOf(q, i)) !== -1) { out.push(U.escapeHtml(text.slice(i, k)), '<mark>', U.escapeHtml(text.slice(k, k + q.length)), '</mark>'); i = k + q.length; }
+    out.push(U.escapeHtml(text.slice(i)));
+    return out.join('');
+  }
+  function safeUrl(u) { return /^https?:\/\//i.test(u || '') ? u : (u ? 'https://' + u : ''); }
+
+  function render() {
+    const q = norm($('gm-search').value.trim());
+    const list = iles.filter(i => !q || norm([i.nom, i.fait, i.offre, i.cherche, i.contact_nom].join(' ')).includes(q));
+    $('gm-count').textContent = iles.length ? (q ? `${list.length} île(s) sur ${iles.length}` : `${iles.length} île(s) dans l'archipel`) : '';
+    $('gm-iles').innerHTML = !iles.length
+      ? '<p class="gm-empty">L\'archipel est vide pour l\'instant. Créez la première île !</p>'
+      : !list.length ? '<p class="gm-empty">Aucune île ne correspond à cette recherche.</p>'
+      : list.map(i => {
+        const canEdit = isAdmin || (me && i.author_id === me.id);
+        const contact = [
+          i.contact_nom ? `👤 ${U.escapeHtml(i.contact_nom)}` : '',
+          i.contact_tel ? `📞 <a href="tel:${U.escapeHtml(i.contact_tel.replace(/[^\d+]/g, ''))}">${U.escapeHtml(i.contact_tel)}</a>` : '',
+          i.contact_email ? `✉️ <a href="mailto:${U.escapeHtml(i.contact_email)}">${U.escapeHtml(i.contact_email)}</a>` : '',
+          i.site ? `🌐 <a href="${U.escapeHtml(safeUrl(i.site))}" target="_blank" rel="noopener noreferrer">${U.escapeHtml(i.site.replace(/^https?:\/\//, ''))}</a>` : ''
+        ].filter(Boolean).join('');
+        return `<article class="gm-ile">
+          <h3>🏝️ ${hl(i.nom, q)}</h3>
+          <div class="gm-article-meta">Ajoutée par ${U.escapeHtml(i.author_name)} · ${U.formatDate(i.updated_at || i.created_at)}</div>
+          <div class="gm-ile-row"><b>Ce que nous faisons</b>${hl(i.fait, q)}</div>
+          ${i.offre ? `<div class="gm-ile-row offre"><b>🎁 Ce que nous pouvons offrir</b>${hl(i.offre, q)}</div>` : ''}
+          ${i.cherche ? `<div class="gm-ile-row cherche"><b>🔍 Ce que nous cherchons</b>${hl(i.cherche, q)}</div>` : ''}
+          ${contact ? `<div class="gm-ile-contact">${contact}</div>` : ''}
+          ${canEdit ? `<div class="gm-ile-actions"><button class="gm-btn gm-btn-ghost" data-edit="${i.id}">Modifier</button><button class="gm-btn gm-btn-ghost" data-del="${i.id}">Supprimer</button></div>` : ''}
+        </article>`;
+      }).join('');
+  }
+
+  async function load() {
+    const { data, error } = await window.genieDb.from('archipel').select('*').order('nom', { ascending: true });
+    if (error) { $('gm-iles').innerHTML = '<p class="gm-empty">L\'archipel n\'est pas encore installé dans la base (voir supabase-schema.sql, partie 7).</p>'; return; }
+    iles = data || [];
+    render();
+  }
+
+  function resetForm() {
+    editingId = null;
+    $('gm-ile-form').reset();
+    $('gm-form-title').textContent = '🏝️ Mon île';
+    $('gm-save').textContent = 'Enregistrer mon île';
+    $('gm-cancel').style.display = 'none';
+  }
+
+  function say(msg, ok) {
+    const a = $('gm-form-alert');
+    a.classList.remove('ok', 'err');
+    a.textContent = msg; a.classList.add('show', ok ? 'ok' : 'err');
+  }
+
+  $('gm-search').addEventListener('input', render);
+  $('gm-cancel').addEventListener('click', () => { resetForm(); $('gm-form-alert').classList.remove('show'); });
+
+  $('gm-iles').addEventListener('click', async (e) => {
+    const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
+    if (ed) {
+      const i = iles.find(x => String(x.id) === ed.dataset.edit);
+      if (!i) return;
+      editingId = i.id;
+      Object.entries(FIELDS).forEach(([k, id]) => { $(id).value = i[k] || ''; });
+      $('gm-form-title').textContent = '✏️ Modifier « ' + i.nom + ' »';
+      $('gm-save').textContent = 'Enregistrer les modifications';
+      $('gm-cancel').style.display = '';
+      $('gm-form-alert').classList.remove('show');
+      $('gm-ile-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      $('f-nom').focus({ preventScroll: true });
+    }
+    if (del) {
+      const i = iles.find(x => String(x.id) === del.dataset.del);
+      if (!i || !confirm('Supprimer l\'île « ' + i.nom + ' » ? C\'est définitif.')) return;
+      const { error } = await window.genieDb.from('archipel').delete().eq('id', i.id);
+      if (error) { alert('Suppression impossible : ' + error.message); return; }
+      if (editingId === i.id) resetForm();
+      await load();
+    }
+  });
+
+  $('gm-ile-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const row = {};
+    Object.entries(FIELDS).forEach(([k, id]) => { row[k] = $(id).value.trim() || null; });
+    if (!row.nom || !row.fait) { say('Le nom et « ce que nous faisons » sont obligatoires.'); return; }
+    const btn = $('gm-save'); btn.disabled = true;
+    const db = window.genieDb;
+    const { error } = editingId
+      ? await db.from('archipel').update({ ...row, updated_at: new Date().toISOString() }).eq('id', editingId)
+      : await db.from('archipel').insert({ ...row, author_id: me.id, author_name: myName });
+    btn.disabled = false;
+    if (error) { say('Erreur : ' + error.message); return; }
+    const wasEdit = !!editingId;
+    resetForm();
+    say(wasEdit ? 'Modifications enregistrées.' : 'Votre île a rejoint l\'archipel ! Vous pouvez en ajouter une autre.', true);
+    await load();
+  });
+
+  // Export tableur (CSV lisible par Excel : séparateur « ; » et BOM UTF-8 pour les accents)
+  $('gm-export').addEventListener('click', () => {
+    const cols = [['nom', 'Nom'], ['fait', 'Ce que nous faisons'], ['offre', 'Ce que nous pouvons offrir'], ['cherche', 'Ce que nous cherchons'], ['contact_nom', 'Personne contact'], ['contact_tel', 'Téléphone'], ['contact_email', 'E-mail'], ['site', 'Site'], ['author_name', 'Ajoutée par'], ['created_at', 'Créée le']];
+    const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const csv = '﻿' + [cols.map(c => cell(c[1])).join(';')].concat(iles.map(i => cols.map(c => cell(c[0] === 'created_at' ? new Date(i.created_at).toLocaleDateString('fr-FR') : i[c[0]])).join(';'))).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'archipel-genie-' + U.isoLocal(new Date()) + '.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  window.GenieAuth.guard(async (user, name) => {
+    me = user; myName = name;
+    $('gm-user-box').style.display = 'flex';
+    const { data: adm } = await window.genieDb.rpc('archipel_est_admin');
+    isAdmin = adm === true;
+    $('gm-admin-bar').style.display = isAdmin ? '' : 'none';
+    await load();
+  });
+}
+</script>
+</body>
+</html>

@@ -131,3 +131,49 @@ on conflict (id) do nothing;
 
 -- retire la limite fixe de canaux : les membres peuvent désormais en créer de nouveaux
 alter table public.chat_messages drop constraint if exists chat_messages_channel_check;
+
+-- 7. Archipel : la carte « Mon île » de chaque membre / association
+--    (ce que nous faisons, ce que nous pouvons offrir, ce que nous cherchons).
+--    Aucune limite : chaque membre peut créer autant d'îles qu'il veut et les modifier.
+create table if not exists public.archipel (
+  id bigint generated always as identity primary key,
+  author_id uuid not null references auth.users(id) on delete cascade,
+  author_name text not null,
+  nom text not null,
+  fait text not null,
+  offre text,
+  cherche text,
+  contact_nom text,
+  contact_tel text,
+  contact_email text,
+  site text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- Admins de l'Archipel : pour en ajouter un, Table Editor → archipel_admins → Insert row → son e-mail.
+create table if not exists public.archipel_admins (
+  email text primary key
+);
+alter table public.archipel_admins enable row level security;
+drop policy if exists "archipel_admins: lecture par les membres" on public.archipel_admins;
+create policy "archipel_admins: lecture par les membres" on public.archipel_admins for select to authenticated using (true);
+insert into public.archipel_admins (email) values ('genie.montauban@gmail.com') on conflict do nothing;
+
+create or replace function public.archipel_est_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.archipel_admins where lower(email) = lower(auth.jwt() ->> 'email'));
+$$;
+
+alter table public.archipel enable row level security;
+
+drop policy if exists "archipel: lecture par tous les membres" on public.archipel;
+create policy "archipel: lecture par tous les membres" on public.archipel for select to authenticated using (true);
+drop policy if exists "archipel: création par un membre connecté" on public.archipel;
+create policy "archipel: création par un membre connecté" on public.archipel for insert to authenticated with check (auth.uid() = author_id);
+drop policy if exists "archipel: modification par l'auteur ou un admin" on public.archipel;
+create policy "archipel: modification par l'auteur ou un admin" on public.archipel for update to authenticated
+  using (auth.uid() = author_id or public.archipel_est_admin());
+drop policy if exists "archipel: suppression par l'auteur ou un admin" on public.archipel;
+create policy "archipel: suppression par l'auteur ou un admin" on public.archipel for delete to authenticated
+  using (auth.uid() = author_id or public.archipel_est_admin());

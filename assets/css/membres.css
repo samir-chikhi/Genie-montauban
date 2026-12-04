@@ -164,7 +164,7 @@ body.gm-body{margin:0;font-family:'DM Sans',system-ui,sans-serif;color:var(--ink
 /* ── Accueil : bienvenue + raccourcis ── */
 .gm-today{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--border);border-radius:30px;padding:6px 14px;font-size:13.5px;color:var(--navy);margin:0 0 26px}
 .gm-today .gm-ico{color:var(--brick);font-size:18px}
-.gm-quick{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:26px}
+.gm-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:26px}
 @media(max-width:700px){.gm-quick{grid-template-columns:1fr}}
 .gm-quick a{display:flex;align-items:center;gap:14px;background:var(--navy);color:#fff;text-decoration:none;border-radius:14px;padding:16px 18px;transition:transform .2s,background .2s}
 .gm-quick a:hover{background:var(--brick);transform:translateY(-2px)}
