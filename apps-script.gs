@@ -2962,67 +2962,38 @@ function adminGetAllSansCache_() {
     };
 
     const reservations = resRows.slice(1).map(function(r) {
-      // Détection automatique du schéma :
-      // Ancien (19 col) : col1 = 'EN_ATTENTE'/'CONFIRME'/etc.
-      // Nouveau (24 col) : col1 = prénom (texte libre)
-      const isAncienSchema = ['EN_ATTENTE','CONFIRME','ANNULE','TERMINE'].includes(String(r[1]));
-
+      // Schéma de Reservations (24 col et plus). L'ancien schéma à 19 colonnes
+      // (statut en col 1) n'est plus utilisé : 0 ligne sur 184 au 04/12/2026.
       var id, prenom, nom, email, tel, orga, espace, nomEspace, usage, profil,
           date, typeDuree, nbH, heureDebut, heureFin, montant, options,
           statut, participants, objet, createdAt, calEventId,
           paiement, paiementUrl;
 
-      if (isAncienSchema) {
-        // ANCIEN schéma (19 col) : ID,Statut,DateCréa,Espace,Usage,Profil,Date,Hdeb,Hfin,Durée,Part,Prénom,Nom,Email...
-        id          = String(r[0]);
-        statut      = statutMap[String(r[1])] || 'pending';
-        createdAt   = String(r[2] || '');
-        nomEspace   = String(r[3] || '');
-        usage       = String(r[4] || 'reunion');
-        profil      = String(r[5] || 'locataire');
-        date        = dateISO(r[6]);
-        heureDebut  = formaterHeure(r[7]);
-        heureFin    = formaterHeure(r[8]);
-        nbH         = parseFloat(r[9]) || 1;
-        participants= String(r[10] || 1);
-        prenom      = String(r[11] || '');
-        nom         = String(r[12] || '');
-        email       = String(r[13] || '');
-        tel         = String(r[14] || '');
-        orga        = String(r[15] || '');
-        montant     = String(r[16] || 0);
-        objet       = String(r[17] || '');
-        options     = String(r[18] || '');
-        calEventId  = '';
-        paiement    = '';
-        paiementUrl = '';
-      } else {
-        // NOUVEAU schéma (24 col)
-        id          = String(r[0]);
-        prenom      = String(r[1]  || '');
-        nom         = String(r[2]  || '');
-        email       = String(r[3]  || '');
-        tel         = String(r[4]  || '');
-        orga        = String(r[5]  || '');
-        espace      = String(r[6]  || '');
-        nomEspace   = String(r[7]  || r[6] || '');
-        usage       = String(r[8]  || 'reunion');
-        profil      = String(r[9]  || 'locataire');
-        date        = dateISO(r[10]);
-        typeDuree   = String(r[11] || 'heure');
-        nbH         = parseFloat(r[12]) || 1;
-        heureDebut  = formaterHeure(r[13]);
-        heureFin    = formaterHeure(r[14]);
-        montant     = String(r[15] || 0);
-        options     = String(r[17] || '');
-        statut      = statutMap[String(r[18])] || 'pending';
-        participants= String(r[19] || 1);
-        objet       = String(r[20] || '');
-        createdAt   = String(r[21] || '');
-        calEventId  = String(r[23] || '');
-        paiement    = String(r[26] || '');
-        paiementUrl = String(r[25] || '');
-      }
+      // Lecture des colonnes
+      id          = String(r[0]);
+      prenom      = String(r[1]  || '');
+      nom         = String(r[2]  || '');
+      email       = String(r[3]  || '');
+      tel         = String(r[4]  || '');
+      orga        = String(r[5]  || '');
+      espace      = String(r[6]  || '');
+      nomEspace   = String(r[7]  || r[6] || '');
+      usage       = String(r[8]  || 'reunion');
+      profil      = String(r[9]  || 'locataire');
+      date        = dateISO(r[10]);
+      typeDuree   = String(r[11] || 'heure');
+      nbH         = parseFloat(r[12]) || 1;
+      heureDebut  = formaterHeure(r[13]);
+      heureFin    = formaterHeure(r[14]);
+      montant     = String(r[15] || 0);
+      options     = String(r[17] || '');
+      statut      = statutMap[String(r[18])] || 'pending';
+      participants= String(r[19] || 1);
+      objet       = String(r[20] || '');
+      createdAt   = String(r[21] || '');
+      calEventId  = String(r[23] || '');
+      paiement    = String(r[26] || '');
+      paiementUrl = String(r[25] || '');
 
       // Normaliser typeDuree si c'est un chiffre
       if (!typeDuree || !isNaN(parseFloat(typeDuree))) {
