@@ -91,14 +91,11 @@ const TARIFS = {
 
 // ESPACES HORS GRILLE PUBLIQUE — connus du système (anciennes réservations,
 // détection des chevauchements, agenda, statistiques) mais SANS prix public.
-//  - michel    : Louise Michel, loué à l'heure à une agence (contrat annuel).
-//                Réservable en ligne seulement avec un tarif négocié valide
-//                (feuille Locataires_Genie : 10 €/h jusqu'au 31/12/2026) ou,
-//                à défaut, avec le profil « locataire » au tarif contractuel.
+//  - michel    : Louise Michel, loué à l'année (décision du 04/12/2026).
 //  - lavoisier : loué à WELCOMPRO depuis le 01/12/2026 (convention).
 //  - aristote  : ne se loue plus (local technique reprographie).
 const ESPACES_PRIVES = {
-  michel     : { type:'salle',  capacite:1, contrat:{ heure:15 } },
+  michel     : { type:'salle',  capacite:1 },
   lavoisier  : { type:'salle',  capacite:1 },
   aristote   : { type:'nomade', capacite:1 },
 };
@@ -213,14 +210,9 @@ function calculerMontantServeur(espaceNom, nbH, profil, tarifNegocie) {
   var h = Math.ceil(parseFloat(nbH) || 0);
   if (!(h > 0)) return null;
   var p = ['plein', 'adherent', 'locataire', 'asso'].indexOf(String(profil)) !== -1 ? profil : 'plein';
-  // Espace hors grille publique : uniquement au tarif négocié, ou au tarif
-  // contractuel pour un locataire. Sinon : pas de réservation en ligne.
-  if (!TARIFS[cle]) {
-    var prive = ESPACES_PRIVES[cle];
-    if (tarifNegocie > 0) return tarifNegocie * h;
-    if (prive && prive.contrat && prive.contrat.heure !== undefined && p === 'locataire') return prive.contrat.heure * h;
-    return null;
-  }
+  // Espace hors grille publique (loué à l'année ou plus loué) : aucune
+  // réservation en ligne, quel que soit le profil ou le tarif négocié.
+  if (!TARIFS[cle]) return null;
   var t = TARIFS[cle][p];
   var candidats = [];
   if (t.heure !== undefined) candidats.push(t.heure * h);
