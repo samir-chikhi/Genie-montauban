@@ -267,14 +267,14 @@ input[type=radio],input[type=checkbox]{width:auto;height:auto;padding:0;border:n
       <label class="profil-card" id="pc-adherent">
         <input type="radio" name="profil" value="adherent" onchange="onProfilChange('adherent')">
         <div class="profil-card-name">Adhérent Génie</div>
-        <div class="profil-card-note">≈ −20% de réduction</div>
-        <span class="profil-badge pb-adherent">−20%</span>
+        <div class="profil-card-note">Tarif réduit, adhésion à jour</div>
+        <span class="profil-badge pb-adherent">Réduit</span>
       </label>
       <label class="profil-card" id="pc-locataire">
         <input type="radio" name="profil" value="locataire" onchange="onProfilChange('locataire')">
         <div class="profil-card-name">Locataire Génie</div>
-        <div class="profil-card-note">Bureau privatif ≈ −50%</div>
-        <span class="profil-badge pb-locataire">−50%</span>
+        <div class="profil-card-note">Titulaire d'un bureau privatif</div>
+        <span class="profil-badge pb-locataire">Locataire</span>
       </label>
       <label class="profil-card" id="pc-asso">
         <input type="radio" name="profil" value="asso" onchange="onProfilChange('asso')">
@@ -479,8 +479,6 @@ const ESPACES = [
     tarifs:{ plein:{heure:30,demi:100,journee:180}, adherent:{heure:20,demi:60,journee:100},  locataire:{heure:15,demi:45,journee:80},   asso:{heure:0,demi:0,journee:0} }},
   { id:'montessori',  icon:'♿', nom:'Maria Montessori',         cap:'PMR · 4 pers. · lun, mar, mer, ven', type:'salle', joursFermes:[0,4,6],
     tarifs:{ plein:{heure:20,demi:60,journee:100},  adherent:{heure:15,demi:45,journee:80},   locataire:{heure:10,demi:30,journee:70},   asso:{heure:0,demi:0,journee:0} }},
-  { id:'lavoisier',   icon:'🧪', nom:'Antoine Lavoisier',        cap:'19 m² · RDC',           type:'salle',
-    tarifs:{ plein:{heure:30,demi:100,journee:180}, adherent:{heure:20,demi:60,journee:100},  locataire:{heure:15,demi:45,journee:80},   asso:{heure:0,demi:0,journee:0} }},
   // Bureau Louise Michel : loué à l'année (octobre 2026) — retiré de la réservation en ligne.
   // Bureau nomade Aristote : actuellement loué (bail longue durée) — retiré
   // de la réservation en ligne. Voir espaces.html / tarifs.html.
@@ -497,8 +495,8 @@ const DUREE_LABELS  = {heure:"À l'heure",demi:'Demi-journée (4h)',journee:'Jou
 const DUREE_HEURES  = {heure:1,demi:4,journee:8,semaine:40,mois:160};
 const PROFIL_INFOS  = {
   plein    : 'Tarif standard pour les non-adhérents. <a href="tarifs.html" style="color:var(--teal)">Devenir adhérent →</a>',
-  adherent : '≈ −20% de réduction sur tous les espaces. Adhésion annuelle requise.',
-  locataire: '≈ −50% de réduction réservée aux locataires d\'un bureau privatif.',
+  adherent : 'Tarif réduit sur tous les espaces (voir la grille). Adhésion annuelle requise.',
+  locataire: 'Tarif locataire réservé aux titulaires d\'un bureau privatif.',
   asso     : 'Gratuit* pour les associations locales 82 adhérentes. Réservation 72h à l\'avance obligatoire.'
 };
 
@@ -642,7 +640,7 @@ function updateRecap() {
   if (!rows) return;
   rows.innerHTML = [
     ['Espace',       esp ? esp.nom : '—'],
-    ['Profil',       {plein:'Tarif plein',adherent:'Adhérent (−20%)',locataire:'Locataire (−50%)',asso:'Asso Villebourbon &amp; syndicats salariés (Gratuit*)'}[profil]],
+    ['Profil',       {plein:'Tarif plein',adherent:'Adhérent',locataire:'Locataire',asso:'Asso Villebourbon &amp; syndicats salariés (Gratuit*)'}[profil]],
     ['Durée',        duree ? DUREE_LABELS[duree] : '—'],
     ['Date',         document.getElementById('fDate')?.value || '—'],
     ['Heure de début', document.getElementById('fHeure')?.value || '—'],
