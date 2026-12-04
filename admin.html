@@ -824,7 +824,7 @@ const PROFILS = {
 const ESPACES_DEF = {
   bourdelle : { nom:'Antoine Bourdelle',     ref:'0-02',  type:'reunion', capacite:40,  icon:'🏛️',
     tarifs_reunion:{ MUSIVA:{heure:45,demi:150,journee:250}, adherent:{heure:30,demi:90,journee:150}, locataire:{heure:20,demi:70,journee:120}, asso:{heure:0,demi:0,journee:0} } }, // MUSIVA corrigé 04/09/2026 (était 40/110/180, obsolète)
-  freinet   : { nom:'Célestin Freinet',      ref:'1-11',  type:'both',    capacite:20,  icon:'📋',
+  freinet   : { nom:'Célestin Freinet',      ref:'1-11',  type:'both',    capacite:15,  icon:'📋',
     tarifs_reunion:{ MUSIVA:{heure:30,demi:100,journee:180}, adherent:{heure:20,demi:60,journee:100}, locataire:{heure:15,demi:45,journee:80}, asso:{heure:0,demi:0,journee:0} } }, // MUSIVA corrigé 04/09/2026 (demi/journée étaient 90/150, obsolètes)
   gouges    : { nom:'Olympe de Gouges',      ref:'1-12',  type:'reunion', capacite:15,  icon:'🤝',
     tarifs_reunion:{ MUSIVA:{heure:30,demi:100,journee:180}, adherent:{heure:20,demi:60,journee:100}, locataire:{heure:15,demi:45,journee:80}, asso:{heure:0,demi:0,journee:0} } }, // MUSIVA corrigé 04/09/2026 (demi/journée étaient 90/150, obsolètes)
@@ -840,6 +840,9 @@ const ESPACES_DEF = {
   // d'ajustement, mécanisme non testé sur un vrai flux de réservation.
   // 29/09/2026 : Louise Michel se réserve comme une salle, même grille que
   // Célestin Freinet. Les baux restent sur devis.
+  // 04/12/2026 : hors grille publique (V2026-12). Loué à l'heure à une agence :
+  // tarif négocié 10 €/h jusqu'au 31/12/2026 (feuille Locataires_Genie), puis 15 €/h.
+  // Les montants ci-dessous ne servent qu'à une saisie manuelle de l'admin.
   michel    : { nom:'Louise Michel',         ref:'0-01',  type:'reunion', capacite:4,   icon:'🚪',
     tarifs_reunion:{ MUSIVA:{heure:30,demi:100,journee:180}, adherent:{heure:20,demi:60,journee:100}, locataire:{heure:15,demi:45,journee:80}, asso:{heure:0,demi:0,journee:0} } },
   // Rousseau : le ponctuel (demi-journée / journée) est désormais vendu via
@@ -856,7 +859,9 @@ const ESPACES_DEF = {
   montessori: { nom:'Maria Montessori',      ref:'-1-14', type:'both',    capacite:4,   icon:'♿',
     tarifs_reunion:{ MUSIVA:{heure:20,demi:60,journee:100}, adherent:{heure:15,demi:45,journee:80}, locataire:{heure:10,demi:30,journee:70}, asso:{heure:0,demi:0,journee:0} },
     tarifs_nomade:{ demi:15, journee:27, semaine:100, mois:216 } },
-  lavoisier : { nom:'Antoine Lavoisier',      ref:'0-04',  type:'reunion', capacite:6,   icon:'🧪',
+  // Lavoisier : loué à WELCOMPRO depuis le 01/12/2026 (convention). Plus proposé
+  // en salle ; gardé pour les anciennes réservations (grille V2026-12).
+  lavoisier : { nom:'Antoine Lavoisier',      ref:'0-04',  type:'reunion', capacite:6,   icon:'🧪', nonLouable:true,
     tarifs_reunion:{ MUSIVA:{heure:30,demi:100,journee:180}, adherent:{heure:20,demi:60,journee:100}, locataire:{heure:15,demi:45,journee:80}, asso:{heure:0,demi:0,journee:0} } }
 };
 

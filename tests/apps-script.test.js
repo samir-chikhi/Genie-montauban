@@ -332,5 +332,20 @@ console.log('\n--- Statistiques ---');
   t('rapport : HTML avec semaine, récap mensuel et graphiques',
     /7 derniers jours/.test(html) && /capitulatif mensuel/.test(html) && /Visites du site par mois/.test(html) && !/undefined|NaN/.test(html));
 }
+// ── Grille serveur V2026-12 (04/12/2026) ──
+{
+  const M = (e, h, p, n) => sandbox.calculerMontantServeur(e, h, p, n || 0);
+  t('grille : Bourdelle 1 h / demi / journée au plein tarif', M('Antoine Bourdelle', 1, 'plein') === 45 && M('Antoine Bourdelle', 4, 'plein') === 150 && M('Antoine Bourdelle', 8, 'plein') === 250);
+  t('grille : Bourdelle adhérent et locataire', M('Antoine Bourdelle', 4, 'adherent') === 90 && M('Antoine Bourdelle', 8, 'locataire') === 120);
+  t('grille : Freinet, Gouges (alias olympe), Montessori', M('Célestin Freinet', 1, 'plein') === 30 && M('olympe', 4, 'adherent') === 60 && M('Maria Montessori', 8, 'locataire') === 70);
+  t('grille : association de Villebourbon gratuite en salle', M('Antoine Bourdelle', 8, 'asso') === 0);
+  t('grille : Rousseau semaine / mois, plus de prix à la demi-journée', M('Jean-Jacques Rousseau', 40, 'plein') === 90 && M('Jean-Jacques Rousseau', 160, 'adherent') === 180 && M('Jean-Jacques Rousseau', 4, 'plein') === null);
+  t('grille : pas de gratuité association sur le coworking', M('Jean-Jacques Rousseau', 40, 'asso') === 60);
+  t('grille : Lavoisier et Aristote non réservables en ligne', M('Antoine Lavoisier', 2, 'plein') === null && M('Aristote', 4, 'adherent') === null);
+  t('grille : Louise Michel au tarif négocié ou locataire seulement', M('Louise Michel', 3, 'plein', 10) === 30 && M('Louise Michel', 2, 'locataire') === 30 && M('Louise Michel', 2, 'plein') === null);
+  t('grille : tarif négocié jamais au-dessus de la grille', M('Antoine Bourdelle', 2, 'plein', 60) === 90);
+  t('grille : espaces hors grille toujours reconnus (chevauchements)', sandbox.cleEspace('Antoine Lavoisier') === 'lavoisier' && sandbox.cleEspace('Bureau Aristote') === 'aristote' && sandbox.cleEspace('Louise Michel') === 'michel');
+  t('grille : capacité via infoEspace', sandbox.infoEspace('rousseau').capacite === 6 && sandbox.infoEspace('lavoisier').capacite === 1 && sandbox.infoEspace('inconnu') === null);
+}
 console.log(`\n${ko === 0 ? 'TOUS LES TESTS PASSENT' : ko + ' TEST(S) EN ÉCHEC'}`);
 process.exit(ko === 0 ? 0 : 1);

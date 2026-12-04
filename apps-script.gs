@@ -73,7 +73,9 @@ const CONFIG = {
 };
 
 // ============================================================
-// GRILLE TARIFAIRE SERVEUR — alignée sur tarifs.html (référence)
+// GRILLE TARIFAIRE SERVEUR — grille V2026-12 du 4 décembre 2026
+// (05_Immobilier_Locatif/02_Contrats/01_Socle_commun et tarifs.html).
+// Ne contient QUE les espaces réservables en ligne au tarif public.
 // capacite = nb de réservations simultanées possibles sur le même créneau
 // ============================================================
 const TARIFS = {
@@ -81,17 +83,36 @@ const TARIFS = {
   freinet    : { type:'salle',  capacite:1,  plein:{heure:30,demi:100,journee:180}, adherent:{heure:20,demi:60,journee:100}, locataire:{heure:15,demi:45,journee:80},  asso:{heure:0,demi:0,journee:0} },
   gouges     : { type:'salle',  capacite:1,  plein:{heure:30,demi:100,journee:180}, adherent:{heure:20,demi:60,journee:100}, locataire:{heure:15,demi:45,journee:80},  asso:{heure:0,demi:0,journee:0} },
   montessori : { type:'salle',  capacite:1,  plein:{heure:20,demi:60,journee:100},  adherent:{heure:15,demi:45,journee:80},  locataire:{heure:10,demi:30,journee:70},  asso:{heure:0,demi:0,journee:0} },
-  lavoisier  : { type:'salle',  capacite:1,  plein:{heure:30,demi:100,journee:180}, adherent:{heure:20,demi:60,journee:100}, locataire:{heure:15,demi:45,journee:80},  asso:{heure:0,demi:0,journee:0} },
-  aristote   : { type:'nomade', capacite:1,  plein:{demi:18,journee:33,semaine:130,mois:280}, adherent:{demi:12,journee:22,semaine:90,mois:200}, locataire:{demi:12,journee:22,semaine:90,mois:200}, asso:{demi:0,journee:0,semaine:0,mois:0} },
-  rousseau   : { type:'nomade', capacite:6,  plein:{demi:15,journee:26,semaine:90,mois:250},  adherent:{demi:10,journee:17,semaine:60,mois:180}, locataire:{demi:10,journee:17,semaine:60,mois:180}, asso:{demi:0,journee:0,semaine:0,mois:0} },
-  michel     : { type:'salle',  capacite:1,  plein:{heure:30,demi:100,journee:180}, adherent:{heure:20,demi:60,journee:100}, locataire:{heure:15,demi:45,journee:80},  asso:{heure:0,demi:0,journee:0} },
+  // Jean-Jacques Rousseau : seuls les forfaits semaine / mois passent par ici.
+  // L'heure, la demi-journée et la journée se vendent via L'Escale du Génie
+  // (creerReservationEscale, prix ESCALE_PRIX_*).
+  rousseau   : { type:'nomade', capacite:6,  plein:{semaine:90,mois:250}, adherent:{semaine:60,mois:180}, locataire:{semaine:60,mois:180}, asso:{semaine:60,mois:180} },  // pas de gratuité hors salles : tarif adhérent
 };
+
+// ESPACES HORS GRILLE PUBLIQUE — connus du système (anciennes réservations,
+// détection des chevauchements, agenda, statistiques) mais SANS prix public.
+//  - michel    : Louise Michel, loué à l'heure à une agence (contrat annuel).
+//                Réservable en ligne seulement avec un tarif négocié valide
+//                (feuille Locataires_Genie : 10 €/h jusqu'au 31/12/2026) ou,
+//                à défaut, avec le profil « locataire » au tarif contractuel.
+//  - lavoisier : loué à WELCOMPRO depuis le 01/12/2026 (convention).
+//  - aristote  : ne se loue plus (local technique reprographie).
+const ESPACES_PRIVES = {
+  michel     : { type:'salle',  capacite:1, contrat:{ heure:15 } },
+  lavoisier  : { type:'salle',  capacite:1 },
+  aristote   : { type:'nomade', capacite:1 },
+};
+
+// Fiche d'un espace connu (grille publique ou hors grille), null sinon.
+function infoEspace(cle) {
+  return (cle && (TARIFS[cle] || ESPACES_PRIVES[cle])) || null;
+}
 
 // Retrouve la clé tarifaire d'un espace depuis son nom libre
 // ('Antoine Bourdelle' → 'bourdelle'). null si espace inconnu.
 function cleEspace(nom) {
   var s = String(nom || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  var cles = Object.keys(TARIFS);
+  var cles = Object.keys(TARIFS).concat(Object.keys(ESPACES_PRIVES));
   for (var i = 0; i < cles.length; i++) {
     if (s.indexOf(cles[i]) !== -1) return cles[i];
   }
@@ -189,15 +210,30 @@ function cleEspaceRow(row) {
 function calculerMontantServeur(espaceNom, nbH, profil, tarifNegocie) {
   var cle = cleEspace(espaceNom);
   if (!cle) return null;
+  var h = Math.ceil(parseFloat(nbH) || 0);
+  if (!(h > 0)) return null;
   var p = ['plein', 'adherent', 'locataire', 'asso'].indexOf(String(profil)) !== -1 ? profil : 'plein';
+  // Espace hors grille publique : uniquement au tarif négocié, ou au tarif
+  // contractuel pour un locataire. Sinon : pas de réservation en ligne.
+  if (!TARIFS[cle]) {
+    var prive = ESPACES_PRIVES[cle];
+    if (tarifNegocie > 0) return tarifNegocie * h;
+    if (prive && prive.contrat && prive.contrat.heure !== undefined && p === 'locataire') return prive.contrat.heure * h;
+    return null;
+  }
   var t = TARIFS[cle][p];
   var candidats = [];
-  if (t.heure !== undefined) candidats.push(t.heure * Math.ceil(nbH));
-  if (t.demi !== undefined && nbH <= 4) candidats.push(t.demi);
-  if (t.journee !== undefined && nbH <= 8) candidats.push(t.journee);
+  if (t.heure !== undefined) candidats.push(t.heure * h);
+  if (t.demi !== undefined && h <= 4) candidats.push(t.demi);
+  if (t.journee !== undefined && h <= 8) candidats.push(t.journee);
+  // Forfaits (coworking Rousseau) : semaine = jusqu'à 40 h, mois au-delà.
+  if (t.semaine !== undefined && h > 8 && h <= 40) candidats.push(t.semaine);
+  if (t.mois !== undefined && h > 8) candidats.push(t.mois);
   // Tarif horaire negocie (feuille Locataires_Genie) : jamais au-dessus de la grille.
-  if (tarifNegocie > 0) candidats.push(tarifNegocie * Math.ceil(nbH));
-  if (!candidats.length) candidats.push(t.journee !== undefined ? t.journee : (t.demi || 0));
+  if (tarifNegocie > 0 && candidats.length) candidats.push(tarifNegocie * h);
+  // Aucune formule de la grille ne couvre cette durée : on refuse plutôt que
+  // de facturer un montant au hasard (avant v94 : la journée, ou 0 €).
+  if (!candidats.length) return null;
   return Math.min.apply(null, candidats);
 }
 
@@ -1291,7 +1327,7 @@ function refusSiCreneauPris(rows, resa) {
   var pris = listerChevauchements(rows, cle, dateStr, p[0], p[1], { id: resa.id });
   // Salle (capacité 1) : occupée dès qu'il y a une réservation. Espace partagé :
   // on additionne les personnes, celles de la demande comprises.
-  var capacite = TARIFS[cle].capacite;
+  var capacite = infoEspace(cle).capacite;
   var demandes = capacite > 1 ? Math.max(1, parseInt(resa.participants, 10) || 1) : 1;
   if (!pris.places || pris.places + demandes <= capacite) return null;
   return { success: false, code: 'CRENEAU_OCCUPE', conflits: pris,
@@ -1361,7 +1397,7 @@ function creerReservation(data) {
 
     // Anti double-réservation : capacité de l'espace sur le créneau
     if (cle) {
-      const capacite = TARIFS[cle].capacite;
+      const capacite = infoEspace(cle).capacite;
       if (compterChevauchements(rows, cle, data.date, debMin, finMin, email) >= capacite) {
         return { success: false, error: 'CRENEAU_OCCUPE',
                  message: 'Ce créneau vient d\'être réservé. Choisissez un autre horaire ou appelez le ' + CONFIG.TEL + '.' };
@@ -1388,7 +1424,9 @@ function creerReservation(data) {
     // parole. On refuse plutot que d'encaisser un prix non verifie.
     if (montantServeur === null) {
       return { success: false, error: 'ESPACE_INCONNU',
-               message: 'Cet espace ne peut pas être réservé en ligne. Écrivez-nous.' };
+               message: cle === 'rousseau'
+                 ? 'À l\'heure, à la demi-journée ou à la journée, le coworking se réserve sur L\'Escale du Génie : https://genie-montauban.fr/coworking-nomade.html'
+                 : 'Cet espace ne peut pas être réservé en ligne. Écrivez-nous.' };
     }
 
     const id  = 'RES-' + Date.now();
@@ -4154,7 +4192,7 @@ function statistiquesGenie_(donnees, visites, maintenant) {
     var adh = String(r.options || '').match(/adh[ée]sion[^0-9€]*?(\d+(?:[.,]\d+)?)\s*€/i);
     var montant = Math.max(0, statsMontant_(r.montant) - (adh ? statsMontant_(adh[1]) : 0));
     var h = parseFloat(r.nbHeures) || 0, p = parseInt(r.participants, 10) || 0;
-    var nomade = TARIFS[cle] && TARIFS[cle].type === 'nomade';
+    var nomade = !!infoEspace(cle) && infoEspace(cle).type === 'nomade';
     if (m) {
       m.locations++; m[nomade ? 'coworking' : 'salles']++;
       m.heures += h; m.ca += montant; m.personnes += p;
