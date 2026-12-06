@@ -2360,11 +2360,14 @@ function relancerPaiement(data) {
       if (!co || !co.url)
         return { success: false, error: 'PAIEMENT_INDISPONIBLE',
                  message: 'Le paiement en ligne est momentanément indisponible. Réessayez dans quelques minutes ou appelez le ' + CONFIG.TEL + '.' };
-      // Le délai de 30 min repart de maintenant (cf. libererCreneauxExpires).
-      sheet.getRange(i + 1, 23).setValue(new Date().toISOString());
       sheet.getRange(i + 1, 25).setValue(co.id);
       sheet.getRange(i + 1, 26).setValue(co.url);
-      sheet.getRange(i + 1, 27).setValue('EN_ATTENTE_PAIEMENT');
+      // Demande acceptée par l'équipe : l'échéance fixée à l'accord ne bouge pas.
+      if (String(rows[i][26]) !== 'VALIDE_A_PAYER') {
+        // Le délai de 30 min repart de maintenant (cf. libererCreneauxExpires).
+        sheet.getRange(i + 1, 23).setValue(new Date().toISOString());
+        sheet.getRange(i + 1, 27).setValue('EN_ATTENTE_PAIEMENT');
+      }
       return { success: true, id: id, paiementUrl: co.url, montant: montant };
     }
     return { success: false, error: 'RESA_INCONNUE', message: 'Réservation introuvable pour cet email.' };
@@ -2892,6 +2895,52 @@ function adminEnvoyerDocuments(data) {
 // la compte). Sans expiration, un panier abandonne gelerait le planning.
 // A declencher toutes les 10 min : voir installerDeclencheurs().
 const DELAI_PAIEMENT_MIN = 30;
+// Demande acceptée par l'équipe (accord avant paiement) : délai pour régler.
+const DELAI_ACCORD_H = 48;
+
+// Échéance de paiement d'une demande acceptée : 48 h après l'accord
+// (updatedAt, col 23), ramenée au matin du jour réservé si c'est plus tôt,
+// mais jamais moins de 2 h après l'accord.
+function echeanceAccord(row) {
+  var t0 = new Date(row[22]).getTime() || new Date(row[21]).getTime() || Date.now();
+  var fin = t0 + DELAI_ACCORD_H * 3600000;
+  var jour = new Date(dateISO(row[10]) + 'T00:00:00').getTime();
+  if (jour && jour < fin) fin = jour;
+  return Math.max(fin, t0 + 2 * 3600000);
+}
+
+// Accord de l'équipe sur une demande payante : la réservation reste
+// EN_ATTENTE (créneau tenu, agenda ⏳), état VALIDE_A_PAYER, et le client
+// reçoit le lien « Régler ma réservation » avec l'échéance. Pas de code
+// porte ni de convention à ce stade : ils partent au paiement (haWebhook).
+function accepterAvantPaiement(sheet, ligne, email) {
+  var now = new Date().toISOString();
+  sheet.getRange(ligne, 19).setValue('EN_ATTENTE').setBackground('#FFF3CD').setFontColor('#856404');
+  sheet.getRange(ligne, 23).setValue(now);
+  sheet.getRange(ligne, 27).setValue('VALIDE_A_PAYER');
+  SpreadsheetApp.flush();
+  var r = sheet.getRange(ligne, 1, 1, 27).getValues()[0];
+  var ech = new Date(echeanceAccord(r));
+  var echTxt = Utilities.formatDate(ech, Session.getScriptTimeZone(), "dd/MM/yyyy 'à' HH'h'mm");
+  if (!email) return;
+  var lien = lienPaiement(r[0]);
+  envoyerEmailSafe(email,
+    'Demande acceptée, paiement à effectuer avant le ' + echTxt + ' — ' + (r[7] || r[6]),
+    'Bonjour ' + (r[1] || r[2]) + ',\n\nBonne nouvelle : votre demande de réservation est acceptée.\n\n'
+    + '• Espace    : ' + (r[7] || r[6]) + '\n'
+    + '• Date      : ' + formaterDate(dateISO(r[10])) + '\n'
+    + '• Horaire   : ' + formaterHeure(r[13]) + ' → ' + formaterHeure(r[14]) + '\n'
+    + '• Référence : ' + r[0] + '\n'
+    + '• Montant   : ' + euros(r[15]) + '\n\n'
+    + 'Pour la confirmer, merci de régler avant le ' + echTxt + '.\n'
+    + (lien ? '💳 Régler en ligne (HelloAsso, sans frais) :\n' + lien + '\n\n'
+            : 'Le lien de paiement en ligne n\'a pas pu être généré : appelez-nous au ' + CONFIG.TEL + '.\n\n')
+    + 'Dès le paiement reçu, vous recevez automatiquement la confirmation, la facture, '
+    + 'la convention de mise à disposition et votre code d\'accès.\n'
+    + 'Sans règlement à cette date, le créneau sera remis à disposition.\n\n'
+    + 'Une question ? ' + CONFIG.TEL + '\n\n' + CONFIG.NOM_LIEU + ' · ' + CONFIG.ADRESSE,
+    { name: CONFIG.NOM_LIEU, replyTo: CONFIG.EMAIL_CONTACT });
+}
 
 function libererCreneauxExpires() {
   try {
@@ -2905,11 +2954,17 @@ function libererCreneauxExpires() {
 
     for (let i = 1; i < rows.length; i++) {
       if (String(rows[i][18]) !== 'EN_ATTENTE') continue;
-      if (String(rows[i][26]) !== 'EN_ATTENTE_PAIEMENT') continue;  // jamais parti en paiement
-      // Le délai court depuis la création, ou depuis la dernière relance
-      // du paiement (updatedAt) si elle est plus récente.
-      const t0 = Math.max(new Date(rows[i][21]).getTime() || 0, new Date(rows[i][22]).getTime() || 0);
-      if (!t0 || t0 > limite) continue;
+      const etat = String(rows[i][26]);
+      if (etat === 'VALIDE_A_PAYER') {
+        // Demande acceptée : libérée à son échéance (voir echeanceAccord).
+        if (Date.now() < echeanceAccord(rows[i])) continue;
+      } else {
+        if (etat !== 'EN_ATTENTE_PAIEMENT') continue;  // jamais parti en paiement
+        // Le délai court depuis la création, ou depuis la dernière relance
+        // du paiement (updatedAt) si elle est plus récente.
+        const t0 = Math.max(new Date(rows[i][21]).getTime() || 0, new Date(rows[i][22]).getTime() || 0);
+        if (!t0 || t0 > limite) continue;
+      }
 
       sheet.getRange(i + 1, 19).setValue('ANNULE');
       sheet.getRange(i + 1, 19).setBackground('#F8D7DA').setFontColor('#721C24');
@@ -3226,7 +3281,16 @@ function adminUpdateResa(resa, qui) {
 
     for (let i = 1; i < rows.length; i++) {
       if (String(rows[i][0]) === String(resa.id)) {
-        const newStatut = statutMap[resa.statut] || 'EN_ATTENTE';
+        let newStatut = statutMap[resa.statut] || 'EN_ATTENTE';
+        // Accord avant paiement (déc. 2026) : « Confirmer » sur une demande
+        // payante, ni réglée ni déjà acceptée, ne confirme PAS. Elle reste
+        // EN_ATTENTE, le client reçoit le lien de paiement avec une échéance,
+        // et c'est le paiement HelloAsso qui confirme (code porte, facture,
+        // convention). Second clic sur « Confirmer » (état VALIDE_A_PAYER) =
+        // réglé autrement (virement, chèque, espèces) : confirmation normale.
+        const accordSeul = newStatut === 'CONFIRME' && String(rows[i][18]) === 'EN_ATTENTE'
+          && (Number(resa.montant) || 0) > 0 && !/^(PAYE|VALIDE_A_PAYER)$/.test(String(rows[i][26]));
+        if (accordSeul) newStatut = 'EN_ATTENTE';
         const errPrix = controlerPrixAccueil(resa, rows[i][15], qui);
         if (errPrix) return errPrix;
         if (newStatut !== 'ANNULE') {
@@ -3286,6 +3350,10 @@ function adminUpdateResa(resa, qui) {
           } catch (eCal) { Logger.log('Suppression événement Calendar impossible : ' + eCal.message); }
         }
 
+        if (accordSeul) {
+          accepterAvantPaiement(sheet, i + 1, resa.sansEmail ? '' : resa.email);
+          return { success: true, ok: true, accordSeul: true };
+        }
         if (newStatut === 'CONFIRME') {
           remplacerEvenementCalendrier(sheet, i + 1, rows[i][23],
             resa.nomEspace||resa.espace, resa.date, resa.heureDebut, resa.heureFin,

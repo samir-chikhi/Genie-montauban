@@ -1267,10 +1267,12 @@ async function updateStatut(id, statut) {
   showLoader('Mise à jour…','');
   const u = { ...r, statut, updatedAt:new Date().toISOString(), montant:String(r.montant), nbHeures:String(r.nbHeures), participants:String(r.participants) };
   try {
-    await apiPostResa('updateResa', u);
-    r.statut = statut;
+    const res = await apiPostResa('updateResa', u);
     hideLoader(); closeModal('mdetail');
-    toast('Statut mis à jour');
+    if (res && res.accordSeul) {
+      r.statut = 'pending'; r.paiement = 'VALIDE_A_PAYER';
+      toast('Demande acceptée : lien de paiement envoyé. Confirmation automatique au paiement.');
+    } else { r.statut = statut; toast('Statut mis à jour'); }
     renderDashboard(); renderTable();
     setTimeout(() => loadData(false), 3000);
   } catch(e) { hideLoader(); toast('Erreur : '+e.message,'err'); }
@@ -1537,7 +1539,12 @@ function renderToday() {
 
 async function confirmerAujourdhui(id) {
   const r = DB.reservations.find(x=>x.id===id); if (!r) return;
-  if (!confirm('Confirmer cette réservation ? Le client sera prévenu par e-mail.')) return;
+  const msg = r.paiement === 'VALIDE_A_PAYER'
+    ? 'Réglée hors ligne (virement, chèque, espèces) ?\n\nLa réservation sera confirmée et le client recevra code d\'accès, facture et convention.'
+    : (Number(r.montant) > 0 && r.paiement !== 'PAYE')
+      ? 'Accepter cette demande ?\n\nLe client reçoit le lien de paiement (48 h max). La confirmation et le code d\'accès partent automatiquement au paiement.'
+      : 'Confirmer cette réservation ? Le client sera prévenu par e-mail.';
+  if (!confirm(msg)) return;
   await updateStatut(id, 'confirmed');
 }
 async function refuserAujourdhui(id) {
@@ -1633,6 +1640,7 @@ async function chargerJournal() {
 function paiementBadge(r) {
   if (!r.paiement) return '';
   if (r.paiement === 'PAYE') return '<br><span class="badge b-confirmed">💳 Payé</span>';
+  if (r.paiement === 'VALIDE_A_PAYER') return '<br><span class="badge b-pending">✔ Acceptée · 💳 paiement attendu</span>';
   if (r.paiement === 'EN_ATTENTE_PAIEMENT') return r.paiementUrl
     ? '<br><a class="badge b-pending" href="' + esc(r.paiementUrl) + '" target="_blank" rel="noopener noreferrer">💳 Lien de paiement</a>'
     : '<br><span class="badge b-pending">💳 À régler</span>';

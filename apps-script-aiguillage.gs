@@ -86,7 +86,8 @@ function traiterDemandeAValider(sheet, ligne, data, motifs, montant, id, hFin) {
     + '• Montant   : ' + (montant > 0 ? montant + ' €' : 'gratuit') + '\n\n'
     + 'Elle est vérifiée par l\'équipe avant paiement (' + motifs.join(', ') + ').\n'
     + 'Réponse sous 24 h, souvent bien plus vite. Le créneau vous est gardé en attendant.\n'
-    + 'Dès l\'accord, vous recevez la confirmation' + (montant > 0 ? ' et le lien de paiement' : '') + '.\n'
+    + (montant > 0 ? 'Dès l\'accord, vous recevez le lien de paiement ; la réservation est confirmée au paiement.\n'
+                   : 'Dès l\'accord, vous recevez la confirmation.\n')
     + (premiere && !piece ? '\n🪪 Première réservation chez nous : merci de répondre à cet e-mail avec la photo d\'une '
        + 'pièce d\'identité avec photo (carte d\'identité, passeport, permis de conduire ou titre de séjour). '
        + 'Elle sert uniquement à vérifier votre identité et n\'est pas conservée.\n' : '')
@@ -104,7 +105,7 @@ function traiterDemandeAValider(sheet, ligne, data, motifs, montant, id, hFin) {
     + (data.message ? 'Message : ' + data.message + '\n' : '')
     + '\n🪪 Pièce d\'identité : ' + (piece ? 'en pièce jointe. Après décision, supprimez cet e-mail : '
        + 'la pièce n\'est conservée nulle part ailleurs.' : (premiere ? 'non fournie (le client est invité à répondre avec).' : 'non requise.'))
-    + '\n\n✅ ACCEPTER (le client reçoit confirmation + code d\'accès' + (montant > 0 ? ' + lien de paiement' : '') + ') :\n'
+    + '\n\n✅ ACCEPTER (' + (montant > 0 ? 'le client reçoit le lien de paiement ; confirmation et code d\'accès au paiement' : 'le client reçoit confirmation + code d\'accès') + ') :\n'
     + lienDecision(id, 'ok')
     + '\n\n❌ REFUSER (le client est prévenu poliment, le créneau est libéré) :\n' + lienDecision(id, 'non')
     + '\n\nOu depuis l\'admin : ' + CONFIG.URL_SITE + '/admin.html';
@@ -144,6 +145,13 @@ function decisionDemande(p) {
       var ligne = i + 1, now = new Date().toISOString();
       if (d === 'ok') {
         if (String(r[26]) === 'A_VALIDER_PIECE') marquerIdentiteVerifiee(r);
+        // Payante : accord seulement, la confirmation part au paiement.
+        if ((Number(r[15]) || 0) > 0) {
+          accepterAvantPaiement(sheet, ligne, r[3]);
+          journaliser({ nom: 'Lien e-mail', role: 'responsable' }, 'Demande acceptée (à régler)', id, '');
+          return page('✅ Demande acceptée', resume + '<br>Le client a reçu le lien de paiement. '
+            + 'La confirmation, la facture et le code d\'accès partiront dès le paiement reçu.');
+        }
         sheet.getRange(ligne, 19).setValue('CONFIRME').setBackground('#D4EDDA').setFontColor('#155724');
         sheet.getRange(ligne, 27).setValue('');
         sheet.getRange(ligne, 23).setValue(now);
