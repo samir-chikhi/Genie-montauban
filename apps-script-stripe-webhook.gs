@@ -269,3 +269,91 @@ function libelleFormuleEscale(montantEur) {
   if (m === 14000) return 'L\'Escale — Carnet 10 journées';
   return 'L\'Escale — Coworking (' + Number(montantEur).toFixed(2) + ' €)';
 }
+
+/**
+ * ════════════════════════════════════════════════════════════════════════
+ *  SYNCHRONISATION STRIPE PAR INTERROGATION (déc. 2026)
+ * ════════════════════════════════════════════════════════════════════════
+ *  Apps Script répond toujours aux POST par une redirection 302 ; Stripe ne
+ *  suit pas les redirections et compte chaque notification en échec, puis
+ *  désactive l'endpoint (alerte Stripe du 03/12/2026). On n'attend donc plus
+ *  Stripe : toutes les 5 minutes, le script lui demande les sessions Checkout
+ *  payées et les passe au même traitement que le webhook (stripeWebhook),
+ *  qui est idempotent (PAYE / STRIPE-<id> déjà présents → ignoré).
+ *  Requiert la propriété STRIPE_SECRET_KEY (clé secrète ou restreinte en
+ *  lecture « Checkout Sessions »).
+ *  Mise en place : exécuter UNE fois installerSynchroStripe() dans l'éditeur.
+ */
+function stripeSynchroniser() {
+  var props = PropertiesService.getScriptProperties();
+  var cle = props.getProperty('STRIPE_SECRET_KEY');
+  var secret = props.getProperty('STRIPE_WHSECRET');
+  if (!cle || !secret) {
+    logErreur('stripeSynchroniser', new Error('STRIPE_SECRET_KEY ou STRIPE_WHSECRET absent'));
+    return { success: false };
+  }
+  var traites = 0, maintenant = Math.floor(Date.now() / 1000);
+  try {
+    // Fenêtre : depuis la dernière synchro moins 1 h de recouvrement.
+    // Première fois : à partir du 03/12/2026 12:00 UTC, juste avant la mise
+    // en service de l'endpoint webhook (les paiements antérieurs ne sont pas
+    // retraités, pour ne pas renvoyer de codes à d'anciens clients).
+    var depuis = Number(props.getProperty('STRIPE_SYNC_DEPUIS')) || 1796302800;
+    var apres = '', encore = true, pages = 0;
+    while (encore && pages < 10) {
+      var url = 'https://api.stripe.com/v1/checkout/sessions?limit=100&status=complete'
+        + '&created[gte]=' + (depuis - 3600) + (apres ? '&starting_after=' + encodeURIComponent(apres) : '');
+      var resp = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + cle }, muteHttpExceptions: true });
+      if (resp.getResponseCode() !== 200) {
+        logErreur('stripeSynchroniser', new Error('API Stripe HTTP ' + resp.getResponseCode() + ' : ' + resp.getContentText().slice(0, 200)));
+        return { success: false };
+      }
+      var page = JSON.parse(resp.getContentText());
+      (page.data || []).forEach(function (s) {
+        if (s.payment_status !== 'paid') return;
+        var res = stripeWebhook({ object: 'event', type: 'checkout.session.completed', data: { object: s } },
+                                { stripe_whsecret: secret });
+        if (res && res.ok) traites++;
+        if (res && res.success === false) logErreur('stripeSynchroniser', new Error(s.id + ' : ' + (res.error || '?')));
+      });
+      encore = !!page.has_more && page.data && page.data.length;
+      if (encore) apres = page.data[page.data.length - 1].id;
+      pages++;
+    }
+    props.setProperty('STRIPE_SYNC_DEPUIS', String(maintenant));
+    if (traites && typeof donneesModifiees === 'function') donneesModifiees();
+    return { success: true, traites: traites };
+  } catch (err) {
+    logErreur('stripeSynchroniser', err);
+    return { success: false };
+  }
+}
+
+// À lancer une fois depuis l'éditeur (Exécuter) : déclencheur toutes les 5 min.
+function installerSynchroStripe() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'stripeSynchroniser') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('stripeSynchroniser').timeBased().everyMinutes(5).create();
+  return stripeSynchroniser();
+}
+
+// Vérification sans rien écrire : liste les sessions payées que la synchro
+// traiterait (inconnues du classeur). À lancer avant installerSynchroStripe().
+function testerSynchroStripe() {
+  var props = PropertiesService.getScriptProperties();
+  var cle = props.getProperty('STRIPE_SECRET_KEY');
+  if (!cle) { Logger.log('STRIPE_SECRET_KEY absent'); return; }
+  var depuis = (Number(props.getProperty('STRIPE_SYNC_DEPUIS')) || 1796302800) - 3600;
+  var resp = UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions?limit=100&status=complete&created[gte]=' + depuis,
+    { headers: { Authorization: 'Bearer ' + cle }, muteHttpExceptions: true });
+  Logger.log('API Stripe HTTP ' + resp.getResponseCode());
+  if (resp.getResponseCode() !== 200) { Logger.log(resp.getContentText().slice(0, 300)); return; }
+  var ids = {}, rows = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName('Reservations').getDataRange().getValues();
+  rows.forEach(function (r) { ids[String(r[0])] = String(r[26]); });
+  JSON.parse(resp.getContentText()).data.forEach(function (s) {
+    var ref = String(s.client_reference_id || ''), connu = (/^ESC-/.test(ref) && ids[ref] === 'PAYE') || ids['STRIPE-' + s.id];
+    Logger.log((connu ? 'DÉJÀ TRAITÉE  ' : 'À TRAITER     ') + new Date(s.created * 1000).toISOString() + '  '
+      + (s.amount_total / 100) + ' €  ' + ((s.customer_details || {}).email || '') + '  ' + (ref || s.id) + '  ' + s.payment_status);
+  });
+}
