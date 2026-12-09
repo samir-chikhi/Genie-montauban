@@ -548,7 +548,11 @@ document.querySelectorAll('#nav-links a').forEach(function (a) {
     a.addEventListener('click', function () { fF.value = a.getAttribute('data-formule'); rafraichir(); });
   });
 
-  function partir(ref) {
+  function partir(ref, urlExacte) {
+    if (urlExacte && /^https:\/\/checkout\.stripe\.com\//.test(urlExacte)) {   // montant verrouillé côté serveur
+      btn.textContent = '↪ Redirection vers le paiement…';
+      window.location.href = urlExacte; return;
+    }
     var u = STRIPE[fF.value] + '?client_reference_id=' + encodeURIComponent(ref) +
             '&prefilled_email=' + encodeURIComponent($('fEmail').value.trim());
     btn.textContent = '↪ Redirection vers le paiement…';
@@ -573,7 +577,7 @@ document.querySelectorAll('#nav-links a').forEach(function (a) {
     return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload), redirect: 'follow' })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        if (j && j.success && j.id) return partir(j.id);
+        if (j && j.success && j.id) return partir(j.id, j.paiementUrl);
         if (j && j.error && String(j.error).indexOf('Action inconnue') === 0) return partir(secours);
         delete occ[ds]; rafraichir();
         erreur((j && j.message) || 'Réservation impossible pour le moment. Appelez le 06 51 50 97 18.');

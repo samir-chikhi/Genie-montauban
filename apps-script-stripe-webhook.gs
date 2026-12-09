@@ -110,6 +110,43 @@ function stripeWebhook(evt, params) {
         var payeR = Number(session.amount_total || 0) / 100;
         var emailR = String(r[3] || (session.customer_details || {}).email || '').trim();
         var wasAnnule = String(r[18]) === 'ANNULE';
+
+        // VERROU MONTANT : Stripe Payment Link = quantité modifiable par le client.
+        // Payé < attendu (ex. 1 h réglée au lieu de 3 h) → le créneau reste bloqué
+        // mais NI confirmation NI code d'accès : on demande le solde.
+        if (attenduR > 0 && payeR < attenduR - 0.5) {
+          if (String(r[24]) === sessionId) return { success: true, ignore: 'paiement partiel deja traite' };
+          var soldeR = attenduR - payeR;
+          sheet.getRange(ligneR, 19).setValue('CONFIRME');   // créneau gardé (pas libéré par l'expiration)
+          sheet.getRange(ligneR, 25).setValue(sessionId);
+          sheet.getRange(ligneR, 27).setValue('PAIEMENT_PARTIEL').setBackground('#FFE8A1').setFontColor('#7A5B00');
+          sheet.getRange(ligneR, 28).setValue(String(session.receipt_url || ''));
+          sheet.getRange(ligneR, 23).setValue(new Date().toISOString());
+          if (emailR) {
+            envoyerEmailSafe(emailR,
+              '⚠️ L\'Escale du Génie — il reste ' + soldeR.toFixed(2) + ' € à régler (' + refResa + ')',
+              'Bonjour ' + (r[1] || '') + ',\n\n' +
+              'Nous avons bien reçu ' + payeR.toFixed(2) + ' € pour votre créneau du ' + formaterDate(dateR) +
+              ' (' + hDebR + ' → ' + hFinR + '), mais ce créneau est à ' + attenduR.toFixed(2) + ' €.\n' +
+              'Il reste donc ' + soldeR.toFixed(2) + ' € à régler. Votre place est gardée ; les codes d\'accès ' +
+              'vous seront envoyés dès le solde reçu.\n\n' +
+              'Le plus simple : répondez à ce message ou appelez le ' + CONFIG.TEL + ', nous vous envoyons le lien du solde.\n' +
+              'Référence : ' + refResa + '\n\n' + CONFIG.NOM_LIEU + ' · ' + CONFIG.ADRESSE);
+          }
+          envoyerEmailSafe(CONFIG.EMAIL_ADMIN,
+            '⚠️ L\'Escale — PAIEMENT PARTIEL — ' + formaterDate(dateR) + ' ' + hDebR + ' — ' + r[1] + ' ' + r[2],
+            'Paiement Stripe INSUFFISANT pour L\'Escale du Génie :\n\n' +
+            'Créneau  : ' + formaterDate(dateR) + ' ' + hDebR + ' → ' + hFinR + '\n' +
+            'Formule  : ' + r[17] + '\nPayé     : ' + payeR.toFixed(2) + ' EUR sur ' + attenduR.toFixed(2) + ' EUR\n' +
+            'Solde dû : ' + soldeR.toFixed(2) + ' EUR\n' +
+            'Client   : ' + r[1] + ' ' + r[2] + ' (' + (emailR || '—') + ')\n' +
+            'Référence: ' + refResa + '\n\n' +
+            'Créneau gardé, AUCUN code d\'accès envoyé, client prévenu par e-mail.\n' +
+            'Pour régulariser : encaisser le solde, puis passer la ligne en paymentState=PAYE ' +
+            '(ou rembourser dans Stripe et annuler la réservation).');
+          return { success: true, ok: true, partiel: refResa };
+        }
+
         sheet.getRange(ligneR, 19).setValue('CONFIRME');
         sheet.getRange(ligneR, 25).setValue(sessionId);
         sheet.getRange(ligneR, 27).setValue('PAYE').setBackground('#D4EDDA').setFontColor('#155724');

@@ -1613,6 +1613,34 @@ function escaleHoraires(dateStr) {
   return { ouv: 8 * 60, fer: 19 * 60 };
 }
 
+// Session Stripe Checkout au MONTANT EXACT (non modifiable par le client).
+// Nécessite la propriété de script STRIPE_SECRET_KEY (clé restreinte : écriture
+// « Checkout Sessions » seulement). Sans clé ou en cas d'erreur → null : le site
+// retombe sur le Payment Link, et le webhook bloque tout paiement insuffisant.
+function escaleSessionStripe(ref, email, nom, montantEur) {
+  try {
+    var key = PropertiesService.getScriptProperties().getProperty('STRIPE_SECRET_KEY');
+    if (!key) return null;
+    var resp = UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions', {
+      method: 'post', muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + key },
+      payload: {
+        mode: 'payment',
+        client_reference_id: ref,
+        customer_email: email,
+        'line_items[0][quantity]': '1',
+        'line_items[0][price_data][currency]': 'eur',
+        'line_items[0][price_data][unit_amount]': String(Math.round(montantEur * 100)),
+        'line_items[0][price_data][product_data][name]': nom,
+        success_url: CONFIG.URL_SITE + '/coworking-nomade.html?paiement=ok',
+        cancel_url: CONFIG.URL_SITE + '/coworking-nomade.html'
+      }
+    });
+    if (resp.getResponseCode() !== 200) { logErreur('escaleSessionStripe', new Error('HTTP ' + resp.getResponseCode() + ' ' + resp.getContentText().slice(0, 200))); return null; }
+    return JSON.parse(resp.getContentText()).url || null;
+  } catch (e) { logErreur('escaleSessionStripe', e); return null; }
+}
+
 function creerReservationEscale(data) {
   var formule = String(data.formule || '');
   if (['heure', 'demi', 'journee'].indexOf(formule) === -1)
@@ -1684,7 +1712,8 @@ function creerReservationEscale(data) {
     // Nouveau coworker : pièce d'identité à l'équipe, ou demandée après paiement.
     if (typeof escalePieceIdentite === 'function') escalePieceIdentite(data, email, ss, rows, id);
     return { success: true, id: id, date: data.date, heureDebut: hDeb, heureFin: hFin,
-             nbHeures: nbH, montant: montant };
+             nbHeures: nbH, montant: montant,
+             paiementUrl: escaleSessionStripe(id, email, 'L\'Escale du Génie — ' + libelle + ' le ' + data.date + ' ' + hDeb + '→' + hFin, montant) };
   } catch (err) {
     logErreur('creerReservationEscale', err);
     return { success: false, error: 'ERREUR_SERVEUR', message: err.message };
