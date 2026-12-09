@@ -2,7 +2,7 @@
 title: Coworking à Montauban dès 4 €/h, sans abonnement — Génie
 description: Coworking à 200 m de la gare de Montauban : 4 €/h, 9 € la demi-journée, 15 € la journée. Wifi fibre, café, accès PMR, sans abonnement. Réservez en ligne.
 url: https://genie-montauban.fr/coworking-nomade.html
-last_updated: 2026-12-04
+last_updated: 2026-12-09
 source: miroir markdown — version texte pour moteurs IA
 ---
 
