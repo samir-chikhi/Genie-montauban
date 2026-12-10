@@ -37,6 +37,8 @@ techniques et aux erreurs manifestes. Pistes pour mars 2027 (données GSC du 03/
 - « séminaire montauban » (33 affichages, pos. 36,5) : aucune page ; il faut d'abord une offre séminaire réelle.
 - Descriptions > 160 caractères (bureau-prive, salles, notre-histoire : 169 ; cgv : 179) : un peu coupées par Google.
 
+- [ ] Run n°2 (10/12) : GSC signale 1 « doublon sans canonique choisie » et 13 noindex (9 le 03/12) : à identifier dans GSC (Indexation → Pages → clic sur le motif) au prochain run.
+
 ## Reste — il faut Samir
 - [ ] Pour info : `reservation.html` (noindex) a encore le nom « Génie — Tiers-Lieu de Montauban » dans son
       JSON-LD. Je n'y touche pas (page de réservation, hors garde-fous) ; sans effet tant qu'elle reste en noindex.
