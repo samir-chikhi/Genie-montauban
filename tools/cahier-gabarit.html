@@ -15,53 +15,66 @@
 [hidden]{display:none!important}
 body{margin:0;font:15px/1.5 'DM Sans',system-ui,sans-serif;color:var(--nuit);background:var(--pierre)}
 h1,h2,h3{font-family:'Bricolage',system-ui,sans-serif;line-height:1.2}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer;border:1px solid var(--bord);background:#fff;border-radius:8px;padding:7px 13px}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--bord);background:#fff;border-radius:8px;padding:7px 13px;transition:background .15s,transform .1s}
+button:active{transform:scale(.97)}
+button.fort{background:var(--or);border-color:var(--or);font-weight:600;color:var(--nuit)}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 a{color:var(--brique)}
+input:not([type=checkbox]),select,textarea{width:100%;padding:9px 11px;border:1px solid var(--bord);border-radius:8px;background:#fff}
 #porte{max-width:420px;margin:12vh auto;padding:28px;background:#fff;border-radius:200px 200px 14px 14px / 46px 46px 14px 14px;border:1px solid var(--bord);text-align:center}
-#porte input{width:100%;padding:11px;border:1px solid var(--bord);border-radius:8px;margin:12px 0}
-#porte button{background:var(--or);border:0;font-weight:600;width:100%;padding:11px}
+#porte input{margin:12px 0}
+#porte button{width:100%;padding:11px}
 #erreur{color:var(--attention);min-height:1.5em;margin:8px 0 0}
-header{background:var(--nuit);color:#fff;padding:12px 18px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+header{background:var(--nuit);color:#fff;padding:10px 18px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
 header h1{font-size:1.15rem;margin:0}
 header small{opacity:.7}
 nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
 nav button{background:transparent;color:#fff;border-color:rgba(255,255,255,.3)}
-nav button[aria-pressed="true"]{background:var(--or);border-color:var(--or);color:var(--nuit);font-weight:600}
-/* carte */
-#barre{display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px;align-items:center}
-#barre .puce{border-radius:20px;padding:4px 12px;font-size:13px}
-#barre .puce[aria-pressed="true"]{background:var(--nuit);color:#fff}
-#outilsCarte{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 10px;align-items:center}
-#cherche{padding:7px 11px;border:1px solid var(--bord);border-radius:8px;min-width:200px}
+nav button.fort{background:var(--or);border-color:var(--or);color:var(--nuit)}
+nav button[aria-pressed="true"]{background:#fff;border-color:#fff;color:var(--nuit);font-weight:600}
+#brouillon{background:#FFF3D6;border-bottom:1px solid var(--or);padding:8px 18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#brouillon span{flex:1;min-width:220px}
+#commandes{display:flex;flex-wrap:wrap;gap:8px 14px;padding:10px 18px;align-items:center}
+#commandes label{font-weight:600}
+#commandes select{width:auto;min-width:230px}
+#cherche{width:220px!important}
 .legende{font-size:13px;color:var(--gris);display:flex;gap:12px;flex-wrap:wrap;margin-left:auto}
-.pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:var(--arret);flex:none}
+.pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--arret);flex:none}
 .pt.ok{background:var(--ok)}.pt.verif{background:var(--verif)}.pt.attention{background:var(--attention)}
 #zone{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;padding:0 18px 18px}
-#cadre{position:relative;height:74vh;min-height:460px;background:#fff;border:1px solid var(--bord);border-radius:12px;overflow:hidden;cursor:grab;touch-action:none}
+#cadre{position:relative;height:76vh;min-height:460px;background:#fff;border:1px solid var(--bord);border-radius:12px;overflow:hidden;cursor:grab;touch-action:none}
 #cadre.tire{cursor:grabbing}
 #monde{position:absolute;left:0;top:0;transform-origin:0 0}
+#monde.glisse{transition:transform .45s cubic-bezier(.25,.8,.25,1)}
 #monde svg{position:absolute;overflow:visible;left:0;top:0;pointer-events:none}
-.n{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;display:flex;align-items:center;transition:opacity .2s}
+.n{position:absolute;left:0;top:0;white-space:nowrap;display:flex;align-items:center;transition:transform .4s cubic-bezier(.25,.8,.25,1),opacity .25s,box-shadow .2s}
+.n:active{transition:none}
 .n.racine{background:var(--nuit);color:#fff;border:0;padding:16px 26px;border-radius:60px 60px 14px 14px / 26px 26px 14px 14px;font:700 20px 'Bricolage',system-ui,sans-serif}
 .n.fam{color:#fff;border:0;font-weight:600}
-.n.outil{width:178px;justify-content:flex-start;font-size:14px}
-.n.eteint{opacity:.18}
+.n.outil{width:184px;justify-content:flex-start;font-size:14px;overflow:hidden;text-overflow:ellipsis}
+.n.outil:hover{box-shadow:0 3px 12px rgba(28,43,58,.18)}
+.n.eteint{opacity:.16}
 .n.choisi{box-shadow:0 0 0 3px var(--or)}
 .n .num{background:var(--or);color:var(--nuit);border-radius:10px;font-size:11px;font-weight:700;padding:0 6px;margin-left:auto}
-path{fill:none;stroke-width:2;opacity:.45;transition:opacity .2s}
-path.eteint{opacity:.08}
+path{fill:none;stroke-width:2;opacity:.45;transition:d .4s cubic-bezier(.25,.8,.25,1),opacity .25s}
+path.eteint{opacity:.07}
 #zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
-aside{background:#fff;border:1px solid var(--bord);border-radius:12px;padding:16px;overflow:auto;height:74vh;min-height:460px}
-aside h2{margin:0 0 6px;font-size:1.2rem}
-aside h3{font-size:.95rem;margin:16px 0 6px}
-aside ul,aside ol{padding-left:18px;margin:6px 0}
-aside li{margin-bottom:4px}
+#fiche{background:#fff;border:1px solid var(--bord);border-radius:12px;padding:16px;overflow:auto;height:76vh;min-height:460px}
+#fiche h2{margin:0 0 6px;font-size:1.2rem}
+#fiche h3{font-size:.95rem;margin:16px 0 6px}
+#fiche ul,#fiche ol{padding-left:18px;margin:6px 0}
+#fiche li{margin-bottom:4px}
 .relie{display:flex;flex-wrap:wrap;gap:6px}
-.relie button,.etapes button{font-size:13px;padding:3px 9px}
-.etapes li{margin-bottom:9px}
-/* cahier */
+.relie button{font-size:13px;padding:3px 9px}
+.etapes li{margin-bottom:8px!important;padding:6px 8px;border-radius:8px;cursor:pointer}
+.etapes li.ici{background:#FFF3D6}
+.pas{display:flex;gap:8px;position:sticky;bottom:-16px;background:#fff;padding:10px 0}
+.pas button{flex:1}
+#liste{display:none;padding:0 12px 90px}
+#liste details{background:#fff;border:1px solid var(--bord);border-left:6px solid;border-radius:10px;margin-bottom:8px}
+#liste summary{padding:12px 14px;font-weight:700;cursor:pointer}
+#liste button{display:flex;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--bord);border-radius:0;padding:11px 16px}
 main{max-width:860px;margin:0 auto;padding:18px}
 main section{background:#fff;border:1px solid var(--bord);border-radius:12px;padding:18px 22px;margin-bottom:16px}
 main h2{margin:0 0 10px;font-size:1.3rem;border-bottom:2px solid var(--brique);padding-bottom:6px}
@@ -73,16 +86,34 @@ th{background:var(--pierre)}
 code{background:var(--pierre);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
 .meta{color:var(--gris);font-size:13px}
 .sommaire a{display:inline-block;margin:0 12px 6px 0}
-@media(max-width:820px){#zone{grid-template-columns:1fr}aside{height:auto;min-height:0}#cadre{height:62vh;min-height:360px}#barre{flex-wrap:nowrap;overflow-x:auto}#barre .puce{flex:none}.legende{margin-left:0}}
-@media print{header,#porte{display:none}body{background:#fff}main section{border:0;padding:0}}
+.mini{font-size:12px;padding:2px 8px;margin-left:8px}
+dialog{border:0;border-radius:14px;padding:0;width:min(520px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(28,43,58,.5)}
+dialog form{padding:20px}
+dialog h2{margin:0 0 12px}
+dialog label{display:block;font-weight:600;margin:10px 0 3px;font-size:14px}
+.cases{display:flex;flex-wrap:wrap;gap:4px 14px;max-height:130px;overflow:auto;border:1px solid var(--bord);border-radius:8px;padding:8px}
+.cases label{font-weight:400;margin:0}
+.choix{display:grid;gap:8px}
+.boutons{display:flex;gap:8px;margin-top:16px;justify-content:flex-end;flex-wrap:wrap}
+#dErreur{color:var(--attention);margin:8px 0 0}
+@media(max-width:820px){
+ #zone{display:block;padding:0}#cadre,.legende{display:none}#liste{display:block}
+ #commandes select,#commandes #cherche{width:100%!important}#commandes label{display:none}
+ #fiche{position:fixed;left:0;right:0;bottom:0;height:auto;min-height:0;max-height:70vh;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);z-index:5}
+ #fiche.vide{display:none}
+ nav{margin-left:0;flex-wrap:nowrap;overflow-x:auto;width:100%}nav button{flex:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{header,#porte,#brouillon,.mini{display:none}body{background:#fff}main section{border:0;padding:0}}
 </style>
 </head>
 <body>
 <form id="porte">
   <h1>Cahier des outils</h1>
-  <p>Document interne du Génie. Entrez la phrase secrète (rangée dans Proton Pass).</p>
+  <p>Document interne du Génie. Entrez la phrase secrète.</p>
   <input type="password" id="phrase" autocomplete="current-password" required aria-label="Phrase secrète">
-  <button>Ouvrir</button>
+  <button class="fort">Ouvrir</button>
   <p id="erreur" role="alert"></p>
 </form>
 
@@ -90,77 +121,108 @@ code{background:var(--pierre);padding:1px 4px;border-radius:4px;overflow-wrap:an
   <header>
     <h1>Cahier des outils du Génie</h1><small id="maj"></small>
     <nav id="onglets">
-      <button data-v="carte" aria-pressed="true">Carte mentale</button>
-      <button data-v="cahier" aria-pressed="false">Cahier et procédures</button>
+      <button data-v="carte" aria-pressed="true">Carte</button>
+      <button data-v="cahier" aria-pressed="false">Procédures</button>
       <button data-v="fiches" aria-pressed="false">Fiches</button>
+      <button id="ajouter" class="fort" hidden>+ Ajouter</button>
       <button id="imprimer">Imprimer</button>
       <button id="fermer">Fermer à clé</button>
     </nav>
   </header>
+  <div id="brouillon" hidden role="status">
+    <span></span>
+    <button id="telecharger" class="fort">Télécharger mes changements</button>
+    <button id="abandonner">Tout annuler</button>
+  </div>
   <div id="vue-carte">
-    <div id="barre" role="group" aria-label="Suivre un parcours"></div>
-    <div id="outilsCarte">
-      <input type="search" id="cherche" placeholder="Chercher un outil" aria-label="Chercher un outil">
-      <button id="replier">Tout replier</button>
+    <div id="commandes">
+      <label for="action">Je veux comprendre :</label>
+      <select id="action"></select>
+      <input type="search" id="cherche" placeholder="Chercher ( / )" aria-label="Chercher un outil">
       <div class="legende"><span><i class="pt ok"></i>en service</span><span><i class="pt verif"></i>à vérifier</span><span><i class="pt attention"></i>action à faire</span></div>
     </div>
     <div id="zone">
       <div id="cadre">
-        <div id="monde"></div>
-        <div id="zoom"><button data-z="1.2" aria-label="Agrandir">+</button><button data-z="0.833" aria-label="Réduire">−</button><button data-z="0">Recentrer</button></div>
+        <div id="monde"><svg width="1" height="1"></svg></div>
+        <div id="zoom"><button data-z="1.25" aria-label="Agrandir">+</button><button data-z="0.8" aria-label="Réduire">−</button><button data-z="0">Tout voir</button></div>
       </div>
+      <div id="liste"></div>
       <aside id="fiche" aria-live="polite"></aside>
     </div>
   </div>
   <main id="vue-cahier" hidden></main>
   <main id="vue-fiches" hidden></main>
 </div>
+<dialog id="dialogue"><form method="dialog" id="formulaire"></form></dialog>
 
 <script>
 (function () {
   'use strict';
   var COFFRES = __COFFRE__;
-  var D, parId = {}, famParId = {};
+  var P, D, parId, famParId, cleBrouillon = null;
+  var CLE_STOCK = 'genie-cahier-brouillon';
   var $ = function (s) { return document.querySelector(s); };
-  var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
   var octets = function (b) { return Uint8Array.from(atob(b), function (c) { return c.charCodeAt(0); }); };
+  var b64 = function (a) { var s = ''; new Uint8Array(a).forEach(function (x) { s += String.fromCharCode(x); }); return btoa(s); };
+  var lignes = function (t) { return String(t).split('\n').map(function (l) { return l.trim(); }).filter(Boolean); };
+  var etroit = function () { return window.matchMedia('(max-width:820px)').matches; };
 
+  /* ---------- ouverture ---------- */
+  function deriver(saisie, sel, it, usages) {
+    return crypto.subtle.importKey('raw', saisie, 'PBKDF2', false, ['deriveKey']).then(function (k) {
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: sel, iterations: it, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, usages);
+    });
+  }
   $('#porte').addEventListener('submit', function (e) {
     e.preventDefault();
     var err = $('#erreur'); err.textContent = 'Ouverture…';
-    var sc = window.crypto && crypto.subtle;
-    if (!sc) { err.textContent = 'Ouvrez cette page en https.'; return; }
+    if (!(window.crypto && crypto.subtle)) { err.textContent = 'Ouvrez cette page en https.'; return; }
     var saisie = new TextEncoder().encode($('#phrase').value.trim());
     var ouvrir = function (c) {
-      return sc.importKey('raw', saisie, 'PBKDF2', false, ['deriveKey'])
-        .then(function (k) { return sc.deriveKey({ name: 'PBKDF2', salt: octets(c.sel), iterations: c.it, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); })
-        .then(function (k) { return sc.decrypt({ name: 'AES-GCM', iv: octets(c.iv) }, k, octets(c.d)); });
+      return deriver(saisie, octets(c.sel), c.it, ['decrypt']).then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: octets(c.iv) }, k, octets(c.d)); });
     };
     COFFRES.reduce(function (essai, c) { return essai.catch(function () { return ouvrir(c); }); }, Promise.reject())
-      .then(function (clair) { D = JSON.parse(new TextDecoder().decode(clair)); demarrer(); },
-            function () { err.textContent = 'Phrase incorrecte.'; });
+      .then(function (clair) {
+        P = JSON.parse(new TextDecoder().decode(clair)); D = P.donnees;
+        if (!P.edition) return demarrer();
+        return deriver(saisie, new TextEncoder().encode(CLE_STOCK), 600000, ['encrypt', 'decrypt'])
+          .then(function (k) { cleBrouillon = k; return lireBrouillon(); }).then(demarrer);
+      })
+      // Distingue une mauvaise phrase d'une panne de la page.
+      .catch(function (x) { console.error(x); err.textContent = x && x.name === 'OperationError' ? 'Phrase incorrecte.' : 'La page a rencontré un problème : ' + (x && x.message); });
   });
-  $('#fermer').onclick = function () { location.reload(); };
-  $('#imprimer').onclick = function () { if ($('#vue-cahier').hidden && $('#vue-fiches').hidden) voir('cahier'); window.print(); };
 
-  function voir(v) {
-    ['carte', 'cahier', 'fiches'].forEach(function (n) { $('#vue-' + n).hidden = n !== v; });
-    document.querySelectorAll('#onglets [data-v]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === v)); });
+  /* ---------- brouillon : chiffré, gardé sur cet appareil tant qu'il n'est pas publié ---------- */
+  var brouillonBase = null;
+  function lireBrouillon() {
+    var brut; try { brut = JSON.parse(localStorage.getItem(CLE_STOCK)); } catch (e) { }
+    if (!brut) return Promise.resolve();
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: octets(brut.iv) }, cleBrouillon, octets(brut.d)).then(function (c) {
+      var b = JSON.parse(new TextDecoder().decode(c));
+      // Changements déjà publiés : le brouillon n'a plus de raison d'être.
+      if (JSON.stringify(b.donnees) === JSON.stringify(P.donnees)) { localStorage.removeItem(CLE_STOCK); return; }
+      D = b.donnees; brouillonBase = b.base;
+    }).catch(function () { });
+  }
+  function enregistrer() {
+    brouillonBase = brouillonBase || P.version;
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, cleBrouillon, new TextEncoder().encode(JSON.stringify({ base: brouillonBase, donnees: D })))
+      .then(function (c) { localStorage.setItem(CLE_STOCK, JSON.stringify({ iv: b64(iv), d: b64(c) })); });
+  }
+  function bandeau() {
+    $('#brouillon').hidden = !brouillonBase;
+    if (brouillonBase) $('#brouillon span').textContent = 'Changements gardés sur cet appareil, pas encore publiés.' +
+      (brouillonBase !== P.version ? ' Attention : le cahier en ligne a changé depuis.' : ' Téléchargez-les puis demandez à Claude de les publier.');
   }
 
-  /* ---------- carte mentale ---------- */
-  var replie = {}, choisi = null, parcoursActif = null, recherche = '';
-  var vue = { x: 0, y: 0, k: 1 };
-  var LIGNE = 44, XF = 240, XO = 480;
-
-  function eclaires() {
-    if (recherche) {
-      var r = recherche.toLowerCase();
-      return D.outils.filter(function (o) { return (o.nom + ' ' + o.role + ' ' + o.compte + ' ' + o.infos.join(' ')).toLowerCase().indexOf(r) >= 0; }).map(function (o) { return o.id; });
-    }
-    if (parcoursActif) return parcoursActif.etapes.map(function (e) { return e[0]; });
-    if (choisi) return [choisi].concat(voisins(choisi));
-    return null;
+  /* ---------- outils ---------- */
+  function indexer() {
+    parId = {}; famParId = {};
+    D.familles.forEach(function (f) { famParId[f.id] = f; });
+    D.outils.forEach(function (o) { parId[o.id] = o; });
   }
   function voisins(id) {
     var v = {};
@@ -170,165 +232,211 @@ code{background:var(--pierre);padding:1px 4px;border-radius:4px;overflow-wrap:an
     return Object.keys(v);
   }
 
-  function dessiner() {
-    var monde = $('#monde'), lum = eclaires(), html = '', traits = '';
-    var courbe = function (x1, y1, x2, y2, col, eteint) {
-      var m = (x1 + x2) / 2;
-      traits += '<path class="' + (eteint ? 'eteint' : '') + '" stroke="' + col + '" d="M' + x1 + ' ' + y1 + 'C' + m + ' ' + y1 + ',' + m + ' ' + y2 + ',' + x2 + ' ' + y2 + '"/>';
-    };
-    ['g', 'd'].forEach(function (cote) {
-      var s = cote === 'g' ? -1 : 1;
-      var fams = D.familles.filter(function (f) { return f.cote === cote; });
-      var blocs = fams.map(function (f) {
-        var os = replie[f.id] ? [] : D.outils.filter(function (o) { return o.f === f.id; });
-        return { f: f, os: os, h: Math.max(1, os.length) * LIGNE + 18 };
-      });
-      var y = -blocs.reduce(function (a, b) { return a + b.h; }, 0) / 2;
-      blocs.forEach(function (b) {
+  /* ---------- carte ---------- */
+  var replie = {}, choisi = null, actif = null, pas = -1, recherche = '';
+  var vue = { x: 0, y: 0, k: 1 }, noeuds = {}, traits = {}, pos = {};
+  var LIGNE = 44, XF = 240, XO = 486;
+
+  function parcours() { return D.parcours.filter(function (p) { return p.id === actif; })[0]; }
+  function trouves() {
+    var r = recherche.toLowerCase();
+    return D.outils.filter(function (o) { return (o.nom + ' ' + o.role + ' ' + o.compte + ' ' + o.infos.join(' ')).toLowerCase().indexOf(r) >= 0; }).map(function (o) { return o.id; });
+  }
+  function eclaires() {
+    if (recherche) return trouves();
+    var p = parcours();
+    if (p) return p.etapes.map(function (e) { return e[0]; });
+    return choisi ? [choisi].concat(voisins(choisi)) : null;
+  }
+
+  // Répartit les familles des deux côtés pour équilibrer la carte, quel que soit leur nombre.
+  function disposer() {
+    var poids = { '-1': 0, '1': 0 }, cotes = { '-1': [], '1': [] };
+    D.familles.forEach(function (f) {
+      var os = D.outils.filter(function (o) { return o.f === f.id; });
+      var h = (replie[f.id] ? 1 : Math.max(1, os.length)) * LIGNE + 18;
+      var s = poids['1'] <= poids['-1'] ? 1 : -1;
+      poids[s] += h; cotes[s].push({ f: f, os: os, h: h });
+    });
+    var res = [{ cle: 'racine', x: 0, y: 0 }];
+    [-1, 1].forEach(function (s) {
+      var y = -poids[s] / 2;
+      cotes[s].forEach(function (b) {
         var yf = y + b.h / 2;
-        var tous = D.outils.filter(function (o) { return o.f === b.f.id; });
-        var fe = lum && !tous.some(function (o) { return lum.indexOf(o.id) >= 0; });
-        courbe(0, 0, s * XF, yf, b.f.couleur, fe);
-        html += '<button class="n fam' + (fe ? ' eteint' : '') + '" data-fam="' + b.f.id + '" aria-expanded="' + !replie[b.f.id] + '" style="left:' + s * XF + 'px;top:' + yf + 'px;background:' + b.f.couleur + '">' + esc(b.f.nom) + (replie[b.f.id] ? ' (' + tous.length + ')' : '') + '</button>';
-        b.os.forEach(function (o, i) {
-          var yo = y + 9 + i * LIGNE + LIGNE / 2;
-          var e = lum && lum.indexOf(o.id) < 0;
-          courbe(s * XF, yf, s * (XO - 89), yo, b.f.couleur, e);
-          var rangs = parcoursActif && !recherche ? parcoursActif.etapes.map(function (x, n) { return x[0] === o.id ? n + 1 : 0; }).filter(Boolean) : [];
-          html += '<button class="n outil' + (e ? ' eteint' : '') + (choisi === o.id ? ' choisi' : '') + '" data-outil="' + o.id + '" style="left:' + s * XO + 'px;top:' + yo + 'px"><i class="pt ' + o.etat + '"></i>' + esc(o.nom) + (rangs.length ? '<span class="num">' + rangs.join(' ') + '</span>' : '') + '</button>';
+        res.push({ cle: 'f:' + b.f.id, f: b.f, x: s * XF, y: yf, de: [0, 0], n: b.os.length });
+        if (!replie[b.f.id]) b.os.forEach(function (o, i) {
+          res.push({ cle: 'o:' + o.id, o: o, f: b.f, x: s * XO, y: y + 9 + i * LIGNE + LIGNE / 2, de: [s * XF, yf], bord: s * (XO - 92) });
         });
         y += b.h;
       });
     });
-    html += '<button class="n racine" data-racine style="left:0;top:0">Le Génie</button>';
-    monde.innerHTML = '<svg width="1" height="1">' + traits + '</svg>' + html;
+    return res;
   }
 
-  function placer() { $('#monde').style.transform = 'translate(' + vue.x + 'px,' + vue.y + 'px) scale(' + vue.k + ')'; }
-  function recentrer() {
-    var c = $('#cadre'), hauteur = Math.max.apply(null, ['g', 'd'].map(function (cote) {
-      return D.familles.filter(function (f) { return f.cote === cote; }).reduce(function (a, f) {
-        return a + (replie[f.id] ? 1 : D.outils.filter(function (o) { return o.f === f.id; }).length) * LIGNE + 18;
-      }, 0);
-    }));
-    var k = Math.min(1.1, c.clientWidth / (2 * XO + 210), c.clientHeight / (hauteur + 40));
-    vue = { k: Math.max(k, c.clientWidth < 600 ? .6 : .34), x: c.clientWidth / 2, y: c.clientHeight / 2 };
-    placer();
+  function courbe(a, x, y) { var m = (a[0] + x) / 2; return 'M' + a[0] + ' ' + a[1] + 'C' + m + ' ' + a[1] + ',' + m + ' ' + y + ',' + x + ' ' + y; }
+  function place(el, x, y) { el.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)'; }
+
+  // Les éléments sont conservés d'un affichage à l'autre : ils glissent au lieu d'être recréés.
+  function dessiner() {
+    var monde = $('#monde'), svg = monde.firstElementChild, lum = eclaires(), vus = {}, p = parcours();
+    disposer().forEach(function (d) {
+      vus[d.cle] = 1; pos[d.cle] = d;
+      var el = noeuds[d.cle], neuf = !el;
+      if (neuf) {
+        el = noeuds[d.cle] = document.createElement('button');
+        monde.appendChild(el); el.style.opacity = 0;
+        place(el, d.de ? d.de[0] : 0, d.de ? d.de[1] : 0);
+      }
+      var eteint = false, html;
+      if (d.o) {
+        eteint = lum && lum.indexOf(d.o.id) < 0;
+        var rangs = p && !recherche ? p.etapes.map(function (x, n) { return x[0] === d.o.id ? n + 1 : 0; }).filter(Boolean) : [];
+        el.className = 'n outil' + (choisi === d.o.id || (p && pas >= 0 && p.etapes[pas] && p.etapes[pas][0] === d.o.id) ? ' choisi' : '');
+        el.dataset.outil = d.o.id; el.title = d.o.role;
+        html = '<i class="pt ' + d.o.etat + '"></i>' + esc(d.o.nom) + (rangs.length ? '<span class="num">' + rangs.join(' ') + '</span>' : '');
+      } else if (d.f) {
+        eteint = lum && !D.outils.some(function (o) { return o.f === d.f.id && lum.indexOf(o.id) >= 0; });
+        el.className = 'n fam'; el.dataset.fam = d.f.id; el.style.background = d.f.couleur;
+        el.setAttribute('aria-expanded', String(!replie[d.f.id]));
+        html = esc(d.f.nom) + (replie[d.f.id] ? ' (' + d.n + ')' : '');
+      } else { el.className = 'n racine'; el.dataset.racine = '1'; html = 'Le Génie'; }
+      if (eteint) el.classList.add('eteint');
+      if (el.innerHTML !== html) el.innerHTML = html;
+      if (d.de) {
+        var t = traits[d.cle];
+        var fin = courbe(d.de, d.o ? d.bord : d.x, d.y);
+        if (!t) {
+          t = traits[d.cle] = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          svg.appendChild(t); t.style.d = 'path("' + courbe(d.de, d.de[0], d.de[1]) + '")'; t.getBoundingClientRect();
+        }
+        t.setAttribute('stroke', d.f.couleur); t.setAttribute('d', fin); t.style.d = 'path("' + fin + '")';
+        t.setAttribute('class', eteint ? 'eteint' : '');
+      }
+      if (neuf) el.getBoundingClientRect();
+      el.style.opacity = ''; place(el, d.x, d.y);
+    });
+    Object.keys(noeuds).forEach(function (cle) {
+      if (vus[cle]) return;
+      noeuds[cle].remove(); delete noeuds[cle]; delete pos[cle];
+      if (traits[cle]) { traits[cle].remove(); delete traits[cle]; }
+    });
   }
-  function zoomer(f, px, py) {
+
+  function camera(glisse) {
+    var m = $('#monde');
+    m.classList.toggle('glisse', !!glisse);
+    m.style.transform = 'translate(' + vue.x + 'px,' + vue.y + 'px) scale(' + vue.k + ')';
+  }
+  // Cadre la caméra sur les éléments demandés (ou toute la carte).
+  function cadrer(cles) {
+    var c = $('#cadre'); if (!c.clientWidth) return;
+    var pts = (cles || Object.keys(pos)).map(function (k) { return pos[k]; }).filter(Boolean);
+    if (!pts.length) return;
+    var xs = pts.map(function (p) { return p.x; }), ys = pts.map(function (p) { return p.y; });
+    var x0 = Math.min.apply(null, xs) - 105, x1 = Math.max.apply(null, xs) + 105, y0 = Math.min.apply(null, ys) - 45, y1 = Math.max.apply(null, ys) + 45;
+    var k = Math.max(.3, Math.min(1.25, c.clientWidth / (x1 - x0), c.clientHeight / (y1 - y0)));
+    vue = { k: k, x: c.clientWidth / 2 - k * (x0 + x1) / 2, y: c.clientHeight / 2 - k * (y0 + y1) / 2 };
+    camera(true);
+  }
+  function zoomer(f, px, py, glisse) {
     var k = Math.min(2.2, Math.max(.3, vue.k * f));
-    vue.x = px - (px - vue.x) * k / vue.k; vue.y = py - (py - vue.y) * k / vue.k; vue.k = k; placer();
+    vue.x = px - (px - vue.x) * k / vue.k; vue.y = py - (py - vue.y) * k / vue.k; vue.k = k; camera(glisse);
   }
 
-  function bouton(id) { return '<button data-outil="' + id + '"><i class="pt ' + parId[id].etat + '"></i>' + esc(parId[id].nom) + '</button>'; }
+  /* ---------- liste (téléphone) ---------- */
+  function liste() {
+    var lum = recherche || actif ? eclaires() : null;
+    $('#liste').innerHTML = D.familles.map(function (f) {
+      var os = D.outils.filter(function (o) { return o.f === f.id && (!lum || lum.indexOf(o.id) >= 0); });
+      if (lum && !os.length) return '';
+      return '<details style="border-left-color:' + f.couleur + '"' + (lum || replie[f.id] === false ? ' open' : '') + ' data-d="' + f.id + '"><summary>' + esc(f.nom) + ' (' + os.length + ')</summary>' +
+        os.map(function (o) { return '<button data-outil="' + o.id + '"><i class="pt ' + o.etat + '"></i>' + esc(o.nom) + '</button>'; }).join('') + '</details>';
+    }).join('') || '<p>Aucun résultat.</p>';
+  }
+
+  /* ---------- panneau ---------- */
+  function puce(id) { return '<button data-outil="' + id + '"><i class="pt ' + parId[id].etat + '"></i>' + esc(parId[id].nom) + '</button>'; }
+  function modif(type, cle) { return P.edition ? '<button class="mini" data-modifier="' + type + '" data-cle="' + esc(cle) + '">Modifier</button>' : ''; }
   function fiche() {
-    var el = $('#fiche'), h = '';
+    var el = $('#fiche'), h = '', p = parcours();
+    el.classList.toggle('vide', !choisi && !p);
+    var croix = '<button class="mini" data-fin style="float:right" aria-label="Fermer">✕</button>';
     if (choisi) {
       var o = parId[choisi], vs = voisins(choisi);
-      var ps = D.parcours.filter(function (p) { return p.etapes.some(function (e) { return e[0] === o.id; }); });
-      var pr = D.procedures.filter(function (p) { return p.outils.indexOf(o.id) >= 0; });
-      h = '<h2><i class="pt ' + o.etat + '"></i>' + esc(o.nom) + '</h2><p>' + esc(o.role) + '</p><p class="meta">Compte : ' + esc(o.compte) + '</p>';
-      if (/^https?:\/\//.test(o.url)) h += '<p><a href="' + esc(o.url) + '" target="_blank" rel="noopener noreferrer">Ouvrir l’outil</a></p>';
+      var ps = D.parcours.filter(function (x) { return x.etapes.some(function (e) { return e[0] === o.id; }); });
+      var pr = D.procedures.filter(function (x) { return x.outils.indexOf(o.id) >= 0; });
+      h = croix + '<h2><i class="pt ' + o.etat + '"></i>' + esc(o.nom) + '</h2><p>' + esc(o.role) + '</p><p class="meta">Compte : ' + esc(o.compte || 'non précisé') + '</p>';
+      if (/^https?:\/\//.test(o.url)) h += '<a href="' + esc(o.url) + '" target="_blank" rel="noopener noreferrer">Ouvrir l’outil</a> ';
+      h += modif('outil', o.id);
       if (o.infos.length) h += '<ul>' + o.infos.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>';
-      if (vs.length) h += '<h3>Relié à</h3><div class="relie">' + vs.map(bouton).join('') + '</div>';
-      if (ps.length) h += '<h3>Intervient quand on veut</h3><div class="relie">' + ps.map(function (p) { return '<button data-parcours="' + p.id + '">' + esc(p.nom) + '</button>'; }).join('') + '</div>';
-      if (pr.length) h += '<h3>Procédures</h3><ul>' + pr.map(function (p) { return '<li>' + esc(p.titre) + '</li>'; }).join('') + '</ul>';
-    } else if (parcoursActif) {
-      h = '<h2>' + esc(parcoursActif.nom) + '</h2><p class="meta">' + esc(parcoursActif.page) + '</p><ol class="etapes">' +
-        parcoursActif.etapes.map(function (e) { return '<li>' + bouton(e[0]) + '<br>' + esc(e[1]) + '</li>'; }).join('') + '</ol>';
+      if (vs.length) h += '<h3>Relié à</h3><div class="relie">' + vs.map(puce).join('') + '</div>';
+      if (ps.length) h += '<h3>Intervient quand on veut</h3><div class="relie">' + ps.map(function (x) { return '<button data-parcours="' + x.id + '">' + esc(x.nom) + '</button>'; }).join('') + '</div>';
+      if (pr.length) h += '<h3>Comment faire</h3>' + pr.map(function (x) { return '<details><summary>' + esc(x.titre) + '</summary><ol>' + x.etapes.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ol></details>'; }).join('');
+    } else if (p) {
+      h = croix + '<h2>' + esc(p.nom) + '</h2><p class="meta">' + esc(p.page) + ' ' + modif('parcours', p.id) + '</p><ol class="etapes">' +
+        p.etapes.map(function (e, n) { return '<li data-pas="' + n + '"' + (n === pas ? ' class="ici"' : '') + '><strong><i class="pt ' + parId[e[0]].etat + '"></i>' + esc(parId[e[0]].nom) + '</strong><br>' + esc(e[1]) + '</li>'; }).join('') +
+        '</ol><div class="pas"><button data-aller="-1">← Précédent</button><button class="fort" data-aller="1">' + (pas < 0 ? 'Commencer →' : 'Suivant →') + '</button></div>';
     } else {
-      h = '<h2>Comment lire la carte</h2><ul><li>Cliquez un outil : sa fiche s’affiche ici.</li><li>Cliquez une famille pour la replier.</li><li>Choisissez une action en haut pour voir le chemin, numéroté.</li><li>Glissez pour déplacer, molette ou + et − pour zoomer.</li></ul><h3>À faire</h3><ul>' +
-        D.aFaire.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul>';
+      h = '<h2>Par où commencer ?</h2><ul><li>Choisissez une action dans la liste « Je veux comprendre ».</li><li>Ou cliquez un outil sur la carte.</li></ul><h3>À faire (' + D.aFaire.length + ')</h3><ul>' +
+        D.aFaire.map(function (a, i) { return '<li>' + esc(a) + (P.edition ? '<button class="mini" data-fait="' + i + '">Fait</button>' : '') + '</li>'; }).join('') + '</ul>';
     }
-    el.innerHTML = h; el.scrollTop = 0;
-  }
-  function maj() {
-    dessiner(); fiche();
-    document.querySelectorAll('#barre .puce').forEach(function (b) { b.setAttribute('aria-pressed', String((parcoursActif ? parcoursActif.id : '') === b.dataset.p)); });
-  }
-  function choisirParcours(id) {
-    parcoursActif = D.parcours.filter(function (p) { return p.id === id; })[0] || null;
-    choisi = null; recherche = ''; $('#cherche').value = ''; replie = {}; maj();
+    el.innerHTML = h; if (!p || pas < 0) el.scrollTop = 0;
+    var ici = el.querySelector('.ici'); if (ici) ici.scrollIntoView({ block: 'nearest' });
   }
 
-  function brancherCarte() {
-    var c = $('#cadre'), pts = {}, depart = null, bouge = 0;
-    c.addEventListener('pointerdown', function (e) {
-      if (e.target.closest('#zoom')) return;
-      pts[e.pointerId] = { x: e.clientX, y: e.clientY }; depart = { x: e.clientX, y: e.clientY }; bouge = 0;
-    });
-    window.addEventListener('pointermove', function (e) {
-      var p = pts[e.pointerId]; if (!p) return;
-      var ids = Object.keys(pts);
-      if (ids.length === 2) {
-        var a = pts[ids[0]], b = pts[ids[1]], avant = Math.hypot(a.x - b.x, a.y - b.y);
-        p.x = e.clientX; p.y = e.clientY;
-        var r = c.getBoundingClientRect();
-        if (avant) zoomer(Math.hypot(a.x - b.x, a.y - b.y) / avant, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
-        bouge = 99; return;
-      }
-      vue.x += e.clientX - p.x; vue.y += e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-      bouge = Math.max(bouge, Math.hypot(e.clientX - depart.x, e.clientY - depart.y));
-      c.classList.add('tire'); placer();
-    });
-    var fin = function (e) { delete pts[e.pointerId]; c.classList.remove('tire'); };
-    window.addEventListener('pointerup', fin); window.addEventListener('pointercancel', fin);
-    c.addEventListener('wheel', function (e) {
-      e.preventDefault(); var r = c.getBoundingClientRect();
-      zoomer(e.deltaY < 0 ? 1.1 : .909, e.clientX - r.left, e.clientY - r.top);
-    }, { passive: false });
-    c.addEventListener('click', function (e) {
-      var z = e.target.closest('[data-z]');
-      if (z) { if (+z.dataset.z) zoomer(+z.dataset.z, c.clientWidth / 2, c.clientHeight / 2); else recentrer(); return; }
-      if (bouge > 6) return;
-      var o = e.target.closest('[data-outil]'), f = e.target.closest('[data-fam]');
-      if (o) { choisi = o.dataset.outil; parcoursActif = null; maj(); }
-      else if (f) { replie[f.dataset.fam] = !replie[f.dataset.fam]; maj(); }
-      else if (e.target.closest('[data-racine]') || !e.target.closest('button')) { choisi = null; parcoursActif = null; maj(); }
-    });
-    $('#fiche').addEventListener('click', function (e) {
-      var o = e.target.closest('[data-outil]'), p = e.target.closest('[data-parcours]');
-      if (o) { choisi = o.dataset.outil; parcoursActif = null; replie[parId[choisi].f] = false; maj(); }
-      else if (p) choisirParcours(p.dataset.parcours);
-    });
-    $('#barre').addEventListener('click', function (e) { var b = e.target.closest('[data-p]'); if (b) choisirParcours(b.dataset.p); });
-    $('#cherche').addEventListener('input', function (e) { recherche = e.target.value.trim(); choisi = null; parcoursActif = null; if (recherche) replie = {}; maj(); });
-    $('#replier').onclick = function () {
-      var tout = D.familles.every(function (f) { return replie[f.id]; });
-      D.familles.forEach(function (f) { replie[f.id] = !tout; });
-      this.textContent = tout ? 'Tout replier' : 'Tout déplier';
-      maj(); recentrer();
-    };
+  function maj() { dessiner(); liste(); fiche(); $('#action').value = actif || ''; bandeau(); }
+  function cadrerSelection() {
+    var lum = recherche || actif || choisi ? eclaires() : null;
+    cadrer(lum && lum.length ? lum.map(function (i) { return 'o:' + i; }).concat('racine') : null);
+  }
+  function deplier(ids) { ids.forEach(function (i) { replie[parId[i].f] = false; }); }
+  function voirTout() { choisi = actif = null; pas = -1; recherche = ''; $('#cherche').value = ''; maj(); cadrer(); }
+  function voirOutil(id) { choisi = id; actif = null; pas = -1; deplier([id]); maj(); }
+  function voirParcours(id) {
+    actif = id || null; choisi = null; pas = -1; recherche = ''; $('#cherche').value = '';
+    if (actif) deplier(parcours().etapes.map(function (e) { return e[0]; }));
+    maj(); cadrerSelection();
+  }
+  function allerPas(n) {
+    var p = parcours(); pas = Math.max(0, Math.min(p.etapes.length - 1, n)); maj();
+    var cible = 'o:' + p.etapes[pas][0];
+    cadrer([cible, 'f:' + parId[p.etapes[pas][0]].f, 'racine']);
   }
 
-  /* ---------- cahier ---------- */
-  function tableau(entetes, lignes) {
+  function voir(v) {
+    ['carte', 'cahier', 'fiches'].forEach(function (n) { $('#vue-' + n).hidden = n !== v; });
+    $$('#onglets [data-v]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === v)); });
+    if (v === 'carte') cadrerSelection();
+    if (v === 'cahier') cahier();
+  }
+
+  /* ---------- cahier et fiches ---------- */
+  function tableau(entetes, rangs) {
     return '<div class="tab"><table><tr>' + entetes.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr>' +
-      lignes.map(function (l) { return '<tr>' + l.map(function (x) { return '<td>' + x + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+      rangs.map(function (l) { return '<tr>' + l.map(function (x) { return '<td>' + x + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
   }
   var LIB = { ok: 'en service', verif: 'à vérifier', attention: 'action à faire', arret: 'arrêté' };
   function cahier() {
-    var etat = function (e) { return '<i class="pt ' + e + '"></i>' + LIB[e]; };
-    var h = '<section class="sommaire"><a href="#c-afaire">À faire</a><a href="#c-actions">Ce que le site déclenche</a><a href="#c-auto">Automatismes</a><a href="#c-proc">Procédures</a><a href="#c-outils">Outils</a></section>';
+    var etat = function (e) { return '<i class="pt ' + e + '"></i>' + (LIB[e] || ''); };
+    var nom = function (i) { return esc(parId[i].nom); };
+    var h = '<section class="sommaire"><a href="#c-afaire">À faire</a><a href="#c-proc">Comment faire</a><a href="#c-actions">Ce que le site déclenche</a><a href="#c-auto">Automatismes</a><a href="#c-outils">Outils</a></section>';
     h += '<section id="c-afaire"><h2>À faire</h2><ul>' + D.aFaire.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul></section>';
+    h += '<section id="c-proc"><h2>Comment faire</h2>' + D.procedures.map(function (p, i) {
+      return '<h3>' + esc(p.titre) + modif('procedure', i) + '</h3><div class="meta">' + esc(p.quand) + ' — ' + p.outils.map(nom).join(', ') + '</div><ol>' + p.etapes.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ol>';
+    }).join('') + '</section>';
     h += '<section id="c-actions"><h2>Ce que le site déclenche</h2>' + D.parcours.map(function (p) {
-      return '<h3>' + esc(p.nom) + '</h3><div class="meta">' + esc(p.page) + '</div><ol>' + p.etapes.map(function (e) { return '<li><strong>' + esc(parId[e[0]].nom) + '</strong> : ' + esc(e[1]) + '</li>'; }).join('') + '</ol>';
+      return '<h3>' + esc(p.nom) + modif('parcours', p.id) + '</h3><div class="meta">' + esc(p.page) + '</div><ol>' + p.etapes.map(function (e) { return '<li><strong>' + nom(e[0]) + '</strong> : ' + esc(e[1]) + '</li>'; }).join('') + '</ol>';
     }).join('') + '</section>';
-    h += '<section id="c-auto"><h2>Ce qui tourne tout seul</h2><p class="meta">Déclencheurs Apps Script constatés le 23/12/2026.</p>' +
+    h += '<section id="c-auto"><h2>Ce qui tourne tout seul</h2>' +
       tableau(['Automatisme', 'Quand', 'Où', 'État'], D.automatismes.map(function (a) { return [esc(a[0]), esc(a[1]), esc(a[2]), etat(a[3])]; })) + '</section>';
-    h += '<section id="c-proc"><h2>Procédures pas à pas</h2>' + D.procedures.map(function (p) {
-      return '<h3>' + esc(p.titre) + '</h3><div class="meta">' + esc(p.quand) + ' — ' + p.outils.map(function (i) { return esc(parId[i].nom); }).join(', ') + '</div><ol>' + p.etapes.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ol>';
-    }).join('') + '</section>';
     h += '<section id="c-outils"><h2>Les outils</h2>' + D.familles.map(function (f) {
-      return '<h3>' + esc(f.nom) + '</h3>' + tableau(['Outil', 'Rôle', 'Compte', 'À savoir'], D.outils.filter(function (o) { return o.f === f.id; }).map(function (o) {
-        var nom = /^https?:\/\//.test(o.url) ? '<a href="' + esc(o.url) + '" target="_blank" rel="noopener noreferrer">' + esc(o.nom) + '</a>' : esc(o.nom);
-        return [nom + '<br>' + etat(o.etat), esc(o.role), esc(o.compte), o.infos.map(esc).join('<br>')];
+      return '<h3>' + esc(f.nom) + modif('famille', f.id) + '</h3>' + tableau(['Outil', 'Rôle', 'Compte', 'À savoir'], D.outils.filter(function (o) { return o.f === f.id; }).map(function (o) {
+        var n = /^https?:\/\//.test(o.url) ? '<a href="' + esc(o.url) + '" target="_blank" rel="noopener noreferrer">' + esc(o.nom) + '</a>' : esc(o.nom);
+        return [n + '<br>' + etat(o.etat), esc(o.role), esc(o.compte), o.infos.map(esc).join('<br>')];
       }));
     }).join('') + '</section>';
     $('#vue-cahier').innerHTML = h;
   }
-
-  /* ---------- fiches (markdown simple) ---------- */
   function md(t) {
     var inline = function (s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>'); };
     var L = t.replace(/\r/g, '').replace(/^---\n[\s\S]*?\n---\n/, '').split('\n'), h = '', i = 0;
@@ -350,16 +458,225 @@ code{background:var(--pierre);padding:1px 4px;border-radius:4px;overflow-wrap:an
     return h;
   }
 
+  /* ---------- ajouter / modifier ---------- */
+  function champ(nom, titre, val, aide) { return '<label for="c-' + nom + '">' + titre + '</label><input id="c-' + nom + '" name="' + nom + '" value="' + esc(val) + '" placeholder="' + esc(aide || '') + '">'; }
+  function zoneTexte(nom, titre, val, aide) { return '<label for="c-' + nom + '">' + titre + '</label><textarea id="c-' + nom + '" name="' + nom + '" rows="5" placeholder="' + esc(aide || '') + '">' + esc(val) + '</textarea>'; }
+  function menu(nom, titre, choix, val) { return '<label for="c-' + nom + '">' + titre + '</label><select id="c-' + nom + '" name="' + nom + '">' + choix.map(function (c) { return '<option value="' + esc(c[0]) + '"' + (c[0] === val ? ' selected' : '') + '>' + esc(c[1]) + '</option>'; }).join('') + '</select>'; }
+  function cases(nom, titre, coches) { return '<label>' + titre + '</label><div class="cases">' + D.outils.map(function (o) { return '<label><input type="checkbox" name="' + nom + '" value="' + o.id + '"' + (coches.indexOf(o.id) >= 0 ? ' checked' : '') + '> ' + esc(o.nom) + '</label>'; }).join('') + '</div>'; }
+  function identifiant(nom, liste) {
+    var base = nom.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'element', id = base, n = 2;
+    while (liste.some(function (x) { return x.id === id; })) id = base + '-' + n++;
+    return id;
+  }
+  function exiger(v, message) { if (!v) throw new Error(message); return v; }
+  var COULEURS = ['#1C2B3A', '#B4532F', '#7A5A14', '#4A6741', '#5B3F8C', '#0F6B78', '#57626D', '#8C2F55'];
+
+  var TYPES = {
+    outil: {
+      titre: 'Outil', liste: function () { return D.outils; },
+      vide: function () { return { f: D.familles[0].id, nom: '', role: '', compte: '', url: '', etat: 'ok', infos: [], liens: [] }; },
+      champs: function (o) {
+        return champ('nom', 'Nom', o.nom) + menu('f', 'Famille', D.familles.map(function (f) { return [f.id, f.nom]; }), o.f) + champ('role', 'À quoi il sert', o.role) +
+          champ('compte', 'Compte utilisé (jamais de mot de passe)', o.compte) + champ('url', 'Adresse web', o.url, 'https://') +
+          menu('etat', 'État', Object.keys(LIB).map(function (k) { return [k, LIB[k]]; }), o.etat) + zoneTexte('infos', 'À savoir (une ligne par information)', o.infos.join('\n')) +
+          cases('liens', 'Relié à', o.liens);
+      },
+      lire: function (f, o) {
+        o.nom = exiger(f.get('nom').trim(), 'Donnez un nom.'); o.f = f.get('f'); o.role = f.get('role').trim(); o.compte = f.get('compte').trim();
+        o.url = f.get('url').trim(); o.etat = f.get('etat'); o.infos = lignes(f.get('infos')); o.liens = f.getAll('liens').filter(function (i) { return i !== o.id; });
+      },
+    },
+    famille: {
+      titre: 'Famille (nouvelle activité)', liste: function () { return D.familles; },
+      vide: function () { return { nom: '', couleur: COULEURS[D.familles.length % COULEURS.length] }; },
+      champs: function (x) { return champ('nom', 'Nom', x.nom, 'Cantine, Académie, Salon…') + '<label for="c-couleur">Couleur</label><input type="color" id="c-couleur" name="couleur" value="' + esc(x.couleur) + '">'; },
+      lire: function (f, x) { x.nom = exiger(f.get('nom').trim(), 'Donnez un nom.'); x.couleur = f.get('couleur'); },
+    },
+    parcours: {
+      titre: 'Parcours (ce qui se passe quand…)', liste: function () { return D.parcours; },
+      vide: function () { return { nom: '', page: '', etapes: [] }; },
+      champs: function (x) {
+        return champ('nom', 'Action', x.nom, 'S’inscrire à un atelier') + champ('page', 'Page du site', x.page) +
+          zoneTexte('etapes', 'Étapes, une par ligne : Outil : ce qui se passe', x.etapes.map(function (e) { return parId[e[0]].nom + ' : ' + e[1]; }).join('\n'), D.outils[0].nom + ' : la personne remplit le formulaire');
+      },
+      lire: function (f, x) {
+        x.nom = exiger(f.get('nom').trim(), 'Donnez un nom.'); x.page = f.get('page').trim();
+        x.etapes = exiger(lignes(f.get('etapes')), 'Ajoutez au moins une étape.').map(function (l) {
+          var bas = l.toLowerCase();
+          var o = D.outils.filter(function (o) { return bas.indexOf(o.nom.toLowerCase()) === 0; }).sort(function (a, b) { return b.nom.length - a.nom.length; })[0];
+          exiger(o, 'Outil non reconnu au début de : « ' + l + ' »');
+          return [o.id, l.slice(o.nom.length).replace(/^\s*:\s*/, '')];
+        });
+      },
+    },
+    procedure: {
+      titre: 'Procédure (comment faire)', liste: function () { return D.procedures; },
+      vide: function () { return { titre: '', quand: '', outils: [], etapes: [] }; },
+      champs: function (x) { return champ('titre', 'Titre', x.titre) + champ('quand', 'Dans quel cas', x.quand) + zoneTexte('etapes', 'Étapes (une par ligne)', x.etapes.join('\n')) + cases('outils', 'Outils concernés', x.outils); },
+      lire: function (f, x) { x.titre = exiger(f.get('titre').trim(), 'Donnez un titre.'); x.quand = f.get('quand').trim(); x.etapes = exiger(lignes(f.get('etapes')), 'Ajoutez au moins une étape.'); x.outils = f.getAll('outils'); },
+    },
+    tache: {
+      titre: 'Chose à faire', liste: function () { return D.aFaire; }, vide: function () { return { texte: '' }; },
+      champs: function () { return champ('texte', 'À faire', ''); },
+      lire: function (f, x) { x.texte = exiger(f.get('texte').trim(), 'Écrivez la tâche.'); },
+    },
+  };
+
+  function supprimer(type, x) {
+    if (type === 'famille') { if (D.outils.some(function (o) { return o.f === x.id; })) throw new Error('Déplacez d’abord les outils de cette famille.'); }
+    var l = TYPES[type].liste(); l.splice(l.indexOf(x), 1);
+    if (type === 'outil') {
+      D.outils.forEach(function (o) { o.liens = o.liens.filter(function (i) { return i !== x.id; }); });
+      D.parcours.forEach(function (p) { p.etapes = p.etapes.filter(function (e) { return e[0] !== x.id; }); });
+      D.procedures.forEach(function (p) { p.outils = p.outils.filter(function (i) { return i !== x.id; }); });
+    }
+  }
+  function apresChangement() {
+    indexer(); enregistrer();
+    brouillonBase = brouillonBase || P.version;
+    if (choisi && !parId[choisi]) choisi = null;
+    if (actif && !parcours()) actif = null;
+    listeActions(); maj(); if (!$('#vue-cahier').hidden) cahier(); cadrerSelection();
+  }
+
+  function choisirType() {
+    $('#formulaire').innerHTML = '<h2>Que voulez-vous ajouter ?</h2><div class="choix">' + Object.keys(TYPES).map(function (t) { return '<button type="button" data-type="' + t + '">' + TYPES[t].titre + '</button>'; }).join('') +
+      '</div><div class="boutons"><button value="non">Annuler</button></div>';
+    $('#dialogue').showModal();
+  }
+  var enCours = null;
+  function editer(type, cle) {
+    var T = TYPES[type], existant = cle == null ? null : type === 'procedure' ? D.procedures[+cle] : T.liste().filter(function (x) { return x.id === cle; })[0];
+    enCours = { type: type, x: existant };
+    $('#formulaire').innerHTML = '<h2>' + (existant ? 'Modifier' : 'Ajouter') + ' : ' + T.titre.toLowerCase() + '</h2>' + T.champs(existant || T.vide()) + '<p id="dErreur" role="alert"></p><div class="boutons">' +
+      (existant ? '<button type="button" id="supprimer">Supprimer</button>' : '') + '<button type="button" id="annuler">Annuler</button><button type="button" id="valider" class="fort">Enregistrer</button></div>';
+    if (!$('#dialogue').open) $('#dialogue').showModal();
+  }
+  function valider() {
+    var T = TYPES[enCours.type], f = new FormData($('#formulaire'));
+    var x = enCours.x ? JSON.parse(JSON.stringify(enCours.x)) : T.vide();
+    T.lire(f, x);
+    if (enCours.type === 'tache') D.aFaire.push(x.texte);
+    else if (enCours.x) Object.assign(enCours.x, x);
+    else { if (enCours.type !== 'procedure') x.id = identifiant(x.nom, T.liste()); T.liste().push(x); }
+    D.maj = new Date().toLocaleDateString('fr-FR');
+    $('#dialogue').close(); apresChangement();
+    if (enCours.type === 'outil') voirOutil(enCours.x ? enCours.x.id : x.id);
+    if (enCours.type === 'parcours') voirParcours(enCours.x ? enCours.x.id : x.id);
+  }
+
+  function listeActions() {
+    $('#action').innerHTML = '<option value="">Toute la carte</option>' + D.parcours.map(function (p) { return '<option value="' + p.id + '">' + esc(p.nom) + '</option>'; }).join('');
+  }
+
+  /* ---------- branchements ---------- */
+  function brancher() {
+    var c = $('#cadre'), pts = {}, depart = null, bouge = 0;
+    c.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('#zoom')) return;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY }; depart = { x: e.clientX, y: e.clientY }; bouge = 0;
+    });
+    window.addEventListener('pointermove', function (e) {
+      var p = pts[e.pointerId]; if (!p) return;
+      var ids = Object.keys(pts);
+      if (ids.length === 2) {
+        var a = pts[ids[0]], b = pts[ids[1]], avant = Math.hypot(a.x - b.x, a.y - b.y);
+        p.x = e.clientX; p.y = e.clientY;
+        var r = c.getBoundingClientRect();
+        if (avant) zoomer(Math.hypot(a.x - b.x, a.y - b.y) / avant, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+        bouge = 99; return;
+      }
+      vue.x += e.clientX - p.x; vue.y += e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+      bouge = Math.max(bouge, Math.hypot(e.clientX - depart.x, e.clientY - depart.y));
+      c.classList.add('tire'); camera();
+    });
+    var fin = function (e) { delete pts[e.pointerId]; c.classList.remove('tire'); };
+    window.addEventListener('pointerup', fin); window.addEventListener('pointercancel', fin);
+    c.addEventListener('wheel', function (e) {
+      e.preventDefault(); var r = c.getBoundingClientRect();
+      zoomer(Math.exp(-e.deltaY * .0015), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    c.addEventListener('click', function (e) {
+      var z = e.target.closest('[data-z]');
+      if (z) { if (+z.dataset.z) zoomer(+z.dataset.z, c.clientWidth / 2, c.clientHeight / 2, true); else voirTout(); return; }
+      if (bouge > 6) return;
+      var o = e.target.closest('[data-outil]'), f = e.target.closest('[data-fam]');
+      if (o) voirOutil(o.dataset.outil);
+      else if (f) { replie[f.dataset.fam] = !replie[f.dataset.fam]; maj(); }
+      else voirTout();
+    });
+    $('#liste').addEventListener('click', function (e) { var o = e.target.closest('[data-outil]'); if (o) { choisi = o.dataset.outil; actif = null; maj(); } });
+    $('#liste').addEventListener('toggle', function (e) { if (!recherche && !actif) replie[e.target.dataset.d] = !e.target.open; }, true);
+    $('#fiche').addEventListener('click', function (e) {
+      var t = function (s) { return e.target.closest(s); }, x;
+      if (t('[data-fin]')) voirTout();
+      else if ((x = t('[data-modifier]'))) editer(x.dataset.modifier, x.dataset.cle);
+      else if ((x = t('[data-fait]'))) { D.aFaire.splice(+x.dataset.fait, 1); apresChangement(); }
+      else if ((x = t('[data-aller]'))) allerPas(pas + +x.dataset.aller);
+      else if ((x = t('[data-pas]'))) allerPas(+x.dataset.pas);
+      else if ((x = t('[data-outil]'))) { voirOutil(x.dataset.outil); cadrerSelection(); }
+      else if ((x = t('[data-parcours]'))) voirParcours(x.dataset.parcours);
+    });
+    $('#vue-cahier').addEventListener('click', function (e) { var m = e.target.closest('[data-modifier]'); if (m) editer(m.dataset.modifier, m.dataset.cle); });
+    $('#action').addEventListener('change', function (e) { voirParcours(e.target.value); });
+    $('#cherche').addEventListener('input', function (e) {
+      recherche = e.target.value.trim(); choisi = actif = null; pas = -1;
+      if (recherche) deplier(trouves());
+      maj(); cadrerSelection();
+    });
+    $('#cherche').addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || !recherche) return;
+      var t = trouves(); if (!t.length) return;
+      recherche = ''; e.target.value = ''; voirOutil(t[0]); cadrerSelection();
+    });
+    document.addEventListener('keydown', function (e) {
+      if ($('#dialogue').open || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (e.key === 'Escape') voirTout();
+      else if (e.key === '/') { e.preventDefault(); $('#cherche').focus(); }
+      else if (actif && e.key === 'ArrowRight') allerPas(pas + 1);
+      else if (actif && e.key === 'ArrowLeft') allerPas(pas - 1);
+    });
+    $$('#onglets [data-v]').forEach(function (b) { b.onclick = function () { voir(b.dataset.v); }; });
+    $('#fermer').onclick = function () { location.reload(); };
+    $('#imprimer').onclick = function () { if ($('#vue-fiches').hidden) voir('cahier'); window.print(); };
+    $('#ajouter').onclick = choisirType;
+    $('#formulaire').addEventListener('submit', function (e) { if (e.submitter && e.submitter.value !== 'non') e.preventDefault(); });
+    $('#formulaire').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); if ($('#valider')) $('#valider').click(); } });
+    $('#formulaire').addEventListener('click', function (e) {
+      try {
+        var t = e.target.closest('button'); if (!t) return;
+        if (t.dataset.type) editer(t.dataset.type);
+        else if (t.id === 'annuler') $('#dialogue').close();
+        else if (t.id === 'valider') valider();
+        else if (t.id === 'supprimer') {
+          if (!t.dataset.sur) { t.dataset.sur = '1'; t.textContent = 'Confirmer la suppression'; return; }
+          supprimer(enCours.type, enCours.x); $('#dialogue').close(); apresChangement();
+        }
+      } catch (err) { $('#dErreur').textContent = err.message; }
+    });
+    $('#telecharger').onclick = function () {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(Object.assign({ base: brouillonBase }, D), null, 1)], { type: 'application/json' }));
+      a.download = 'cahier-changements.json'; document.body.appendChild(a); a.click(); a.remove();
+    };
+    $('#abandonner').onclick = function () {
+      if (!this.dataset.sur) { this.dataset.sur = '1'; this.textContent = 'Confirmer : effacer mes changements'; return; }
+      delete this.dataset.sur; this.textContent = 'Tout annuler';
+      localStorage.removeItem(CLE_STOCK); brouillonBase = null; D = P.donnees = JSON.parse(P.origine);
+      indexer(); listeActions(); choisi = actif = null; maj(); cadrer();
+    };
+    var minuteur;
+    window.addEventListener('resize', function () { clearTimeout(minuteur); minuteur = setTimeout(function () { if (!$('#vue-carte').hidden) cadrerSelection(); }, 150); });
+  }
+
   function demarrer() {
-    D.outils.forEach(function (o) { parId[o.id] = o; });
+    P.origine = JSON.stringify(P.donnees);
+    indexer();
     $('#porte').hidden = true; $('#phrase').value = ''; $('#app').hidden = false;
-    $('#maj').textContent = 'mis à jour le ' + D.maj;
-    $('#barre').innerHTML = '<button class="puce" data-p="">Tout voir</button>' + D.parcours.map(function (p) { return '<button class="puce" data-p="' + p.id + '">' + esc(p.nom) + '</button>'; }).join('');
-    cahier();
-    $('#vue-fiches').innerHTML = D.fiches.map(function (f) { return '<section>' + md(f.texte) + '</section>'; }).join('');
-    document.querySelectorAll('#onglets [data-v]').forEach(function (b) { b.onclick = function () { voir(b.dataset.v); if (b.dataset.v === 'carte') recentrer(); }; });
-    brancherCarte(); maj(); recentrer();
-    window.addEventListener('resize', function () { if (!$('#vue-carte').hidden) recentrer(); });
+    $('#ajouter').hidden = !P.edition;
+    $('#maj').textContent = 'mis à jour le ' + D.maj + (P.edition ? '' : ' · lecture seule');
+    $('#vue-fiches').innerHTML = P.fiches.map(function (f) { return '<section>' + md(f.texte) + '</section>'; }).join('');
+    listeActions(); brancher(); maj(); cadrer();
   }
 })();
 </script>
