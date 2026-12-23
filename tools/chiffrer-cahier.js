@@ -10,18 +10,26 @@ const crypto = require('crypto');
 
 const racine = path.join(__dirname, '..');
 const prive = path.join(racine, '_prive');
-const fichierPhrase = path.join(prive, 'phrase-secrete.txt');
 const ITERATIONS = 600000;
 
-let phrase = (process.env.CAHIER_PHRASE || '').trim();
-if (!phrase && fs.existsSync(fichierPhrase)) phrase = fs.readFileSync(fichierPhrase, 'utf8').trim();
-if (!phrase) {
+// Deux accès au même contenu (lecture seule) : le tien et celui des administrateurs.
+// Pour changer une phrase (départ d'un administrateur) : supprimer son fichier, relancer, publier.
+function lirePhrase(fichier, variable) {
+  let p = (process.env[variable] || '').trim();
+  const chemin = path.join(prive, fichier);
+  if (!p && fs.existsSync(chemin)) p = fs.readFileSync(chemin, 'utf8').trim();
+  if (p) return p;
   // 20 caractères sans ambiguïté (pas de 0/O, 1/l) : environ 99 bits.
   const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
-  phrase = Array.from({ length: 20 }, (_, i) => (i && i % 5 === 0 ? '-' : '') + alphabet[crypto.randomInt(alphabet.length)]).join('');
-  fs.writeFileSync(fichierPhrase, phrase + '\n');
-  console.log('Phrase secrète créée dans _prive/phrase-secrete.txt');
+  p = Array.from({ length: 20 }, (_, i) => (i && i % 5 === 0 ? '-' : '') + alphabet[crypto.randomInt(alphabet.length)]).join('');
+  fs.writeFileSync(chemin, p + '\n');
+  console.log('Phrase secrète créée dans _prive/' + fichier);
+  return p;
 }
+const phrases = [
+  lirePhrase('phrase-secrete.txt', 'CAHIER_PHRASE'),
+  lirePhrase('phrase-admins.txt', 'CAHIER_PHRASE_ADMINS'),
+];
 
 const donnees = require(path.join(prive, 'cahier.js'));
 donnees.fiches = fs.readdirSync(racine)
@@ -39,13 +47,16 @@ const cites = [
 const inconnus = [...new Set(cites.filter(i => !ids.has(i)))];
 if (inconnus.length) throw new Error('Outils inconnus : ' + inconnus.join(', '));
 
-const sel = crypto.randomBytes(16);
-const iv = crypto.randomBytes(12);
-const cle = crypto.pbkdf2Sync(phrase, sel, ITERATIONS, 32, 'sha256');
-const c = crypto.createCipheriv('aes-256-gcm', cle, iv);
-const chiffre = Buffer.concat([c.update(JSON.stringify(donnees), 'utf8'), c.final(), c.getAuthTag()]);
-const coffre = { it: ITERATIONS, sel: sel.toString('base64'), iv: iv.toString('base64'), d: chiffre.toString('base64') };
+const clair = JSON.stringify(donnees);
+const coffres = phrases.map(phrase => {
+  const sel = crypto.randomBytes(16);
+  const iv = crypto.randomBytes(12);
+  const cle = crypto.pbkdf2Sync(phrase, sel, ITERATIONS, 32, 'sha256');
+  const c = crypto.createCipheriv('aes-256-gcm', cle, iv);
+  const chiffre = Buffer.concat([c.update(clair, 'utf8'), c.final(), c.getAuthTag()]);
+  return { it: ITERATIONS, sel: sel.toString('base64'), iv: iv.toString('base64'), d: chiffre.toString('base64') };
+});
 
 const gabarit = fs.readFileSync(path.join(__dirname, 'cahier-gabarit.html'), 'utf8');
-fs.writeFileSync(path.join(racine, 'cahier-outils.html'), gabarit.replace('__COFFRE__', () => JSON.stringify(coffre)));
+fs.writeFileSync(path.join(racine, 'cahier-outils.html'), gabarit.replace('__COFFRE__', () => JSON.stringify(coffres)));
 console.log(`cahier-outils.html : ${donnees.outils.length} outils, ${donnees.parcours.length} parcours, ${donnees.procedures.length} procédures, ${donnees.fiches.length} fiche(s).`);

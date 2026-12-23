@@ -119,7 +119,7 @@ code{background:var(--pierre);padding:1px 4px;border-radius:4px;overflow-wrap:an
 <script>
 (function () {
   'use strict';
-  var COFFRE = __COFFRE__;
+  var COFFRES = __COFFRE__;
   var D, parId = {}, famParId = {};
   var $ = function (s) { return document.querySelector(s); };
   var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
@@ -130,9 +130,13 @@ code{background:var(--pierre);padding:1px 4px;border-radius:4px;overflow-wrap:an
     var err = $('#erreur'); err.textContent = 'Ouverture…';
     var sc = window.crypto && crypto.subtle;
     if (!sc) { err.textContent = 'Ouvrez cette page en https.'; return; }
-    sc.importKey('raw', new TextEncoder().encode($('#phrase').value.trim()), 'PBKDF2', false, ['deriveKey'])
-      .then(function (k) { return sc.deriveKey({ name: 'PBKDF2', salt: octets(COFFRE.sel), iterations: COFFRE.it, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); })
-      .then(function (k) { return sc.decrypt({ name: 'AES-GCM', iv: octets(COFFRE.iv) }, k, octets(COFFRE.d)); })
+    var saisie = new TextEncoder().encode($('#phrase').value.trim());
+    var ouvrir = function (c) {
+      return sc.importKey('raw', saisie, 'PBKDF2', false, ['deriveKey'])
+        .then(function (k) { return sc.deriveKey({ name: 'PBKDF2', salt: octets(c.sel), iterations: c.it, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); })
+        .then(function (k) { return sc.decrypt({ name: 'AES-GCM', iv: octets(c.iv) }, k, octets(c.d)); });
+    };
+    COFFRES.reduce(function (essai, c) { return essai.catch(function () { return ouvrir(c); }); }, Promise.reject())
       .then(function (clair) { D = JSON.parse(new TextDecoder().decode(clair)); demarrer(); },
             function () { err.textContent = 'Phrase incorrecte.'; });
   });
