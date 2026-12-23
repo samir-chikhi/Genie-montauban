@@ -2724,7 +2724,7 @@ function factureHtml(r, numero, paye) {
     + (r.options ? ' — options : ' + echapper(r.options) : '')
     + ' — réservation ' + echapper(r.id) + '</span>';
   var reglement = paye
-    ? '<p><strong>Facture acquittée</strong> — réglée en ligne par carte bancaire (HelloAsso).</p>'
+    ? '<p><strong>Facture acquittée</strong>' + (r.recu ? ' — réglée en ligne par carte bancaire (HelloAsso)' : '') + '.</p>'
     : '<p><strong>À régler à réception</strong>, en ligne (lien dans l\'e-mail), par virement ou sur place.</p>'
       + '<p class="gris">Clients professionnels : tout retard de paiement entraîne des pénalités au taux de '
       + 'trois fois le taux d\'intérêt légal et une indemnité forfaitaire de recouvrement de 40 €.</p>';
@@ -3320,6 +3320,12 @@ function adminUpdateResa(resa, qui) {
         const accordSeul = newStatut === 'CONFIRME' && String(rows[i][18]) === 'EN_ATTENTE'
           && (Number(resa.montant) || 0) > 0 && !/^(PAYE|VALIDE_A_PAYER)$/.test(String(rows[i][26]));
         if (accordSeul) newStatut = 'EN_ATTENTE';
+        // Second « Confirmer » : l'admin doit dire que c'est réglé hors ligne.
+        // La réservation passe alors à PAYE : plus de lien de paiement envoyé.
+        const horsLigne = newStatut === 'CONFIRME' && String(rows[i][18]) === 'EN_ATTENTE'
+          && (Number(resa.montant) || 0) > 0 && String(rows[i][26]) === 'VALIDE_A_PAYER';
+        if (horsLigne && !resa.regleHorsLigne)
+          return { success: false, error: 'Règlement à confirmer : cette demande attend encore son paiement en ligne.' };
         const errPrix = controlerPrixAccueil(resa, rows[i][15], qui);
         if (errPrix) return errPrix;
         if (newStatut !== 'ANNULE') {
@@ -3366,6 +3372,10 @@ function adminUpdateResa(resa, qui) {
         if (avant.statut !== newStatut) det.push(avant.statut + ' → ' + newStatut);
         if (avant.montant !== (Number(resa.montant) || 0)) det.push('prix ' + avant.montant + ' € → ' + (Number(resa.montant) || 0) + ' €' + (resa.motifPrix ? ' (' + resa.motifPrix + ')' : ''));
         if (dateISO(avant.date) !== dateISO(resa.date)) det.push('date → ' + resa.date);
+        if (horsLigne) {
+          sheet.getRange(i + 1, 27).setValue('PAYE').setBackground('#D4EDDA').setFontColor('#155724');
+          det.push('réglée hors ligne');
+        }
         journaliser(qui, 'Réservation modifiée', resa.id, (det.join(' ; ') || 'autres champs') + (resa.sansEmail ? ' · client non prévenu' : ''));
 
         if (newStatut === 'ANNULE' && avant.statut !== 'ANNULE' && typeof sbAnnulerCodeResa === 'function') {

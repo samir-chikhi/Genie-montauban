@@ -1234,6 +1234,15 @@ async function apiPostResa(action, resa) {
   try {
     return await apiPost({ action, resa });
   } catch (e) {
+    // Demande acceptée, pas encore payée en ligne : on ne confirme que si
+    // l'argent est déjà reçu autrement (sinon le client paierait deux fois).
+    if (/^Règlement à confirmer/.test(e.message) && !resa.regleHorsLigne) {
+      hideLoader();
+      if (!confirm('Cette demande attend encore son paiement en ligne.\n\nAvez-vous DÉJÀ REÇU le règlement (virement, chèque, espèces) ?\n\nOK : elle est enregistrée comme payée, le client reçoit code d\'accès, facture acquittée et convention.\nAnnuler : rien ne change.'))
+        throw new Error('paiement non reçu, rien n\'a été enregistré.');
+      showLoader('Enregistrement…', 'Réglée hors ligne');
+      return await apiPostResa(action, { ...resa, regleHorsLigne: true });
+    }
     if (!/^Créneau déjà pris/.test(e.message)) throw e;
     hideLoader();
     if (!confirm('⚠️ ' + e.message + '\n\nEnregistrer quand même (double occupation) ?'))
@@ -1539,9 +1548,9 @@ function renderToday() {
 
 async function confirmerAujourdhui(id) {
   const r = DB.reservations.find(x=>x.id===id); if (!r) return;
-  const msg = r.paiement === 'VALIDE_A_PAYER'
-    ? 'Réglée hors ligne (virement, chèque, espèces) ?\n\nLa réservation sera confirmée et le client recevra code d\'accès, facture et convention.'
-    : (Number(r.montant) > 0 && r.paiement !== 'PAYE')
+  // Demande déjà acceptée : apiPostResa demande si le règlement est reçu.
+  if (r.paiement === 'VALIDE_A_PAYER') return updateStatut(id, 'confirmed');
+  const msg = (Number(r.montant) > 0 && r.paiement !== 'PAYE')
       ? 'Accepter cette demande ?\n\nLe client reçoit le lien de paiement (48 h max). La confirmation et le code d\'accès partent automatiquement au paiement.'
       : 'Confirmer cette réservation ? Le client sera prévenu par e-mail.';
   if (!confirm(msg)) return;

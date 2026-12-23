@@ -153,8 +153,17 @@ console.log('\n--- Admin : second « Confirmer » = réglé autrement ---');
 sandbox.adminAddResa(resa({ id: 'RSV-9', date: '2030-07-02', email: 'cheque@exemple.fr', statut: 'pending' }), qui);
 sandbox.adminUpdateResa(resa({ id: 'RSV-9', date: '2030-07-02', email: 'cheque@exemple.fr' }), qui);
 mails.length = 0;
+const ligne9 = () => R.find(l => l[0] === 'RSV-9');
+const lien9 = (sandbox.lienPaiement('RSV-9').match(/k=(.+)$/) || [])[1];
 r = sandbox.adminUpdateResa(resa({ id: 'RSV-9', date: '2030-07-02', email: 'cheque@exemple.fr' }), qui);
+t('sans dire que c\'est réglé : refusé, rien ne change', /^Règlement à confirmer/.test(r.error) && ligne9()[18] === 'EN_ATTENTE' && !mails.length);
+r = sandbox.adminUpdateResa(resa({ id: 'RSV-9', date: '2030-07-02', email: 'cheque@exemple.fr', regleHorsLigne: true }), qui);
 doc = mails.find(m => m[0] === 'cheque@exemple.fr');
+t('enregistrée comme payée', ligne9()[26] === 'PAYE');
+t('e-mail « réglé », sans lien de paiement', !!doc && /paiement est bien reçu/.test(doc[2]) && /\(réglé\)/.test(doc[2]) && !/payer=|à régler/i.test(doc[2]));
+const fac9 = sandbox.factureHtml(sandbox.resaDepuisLigne(ligne9()), 'X', true);
+t('facture acquittée, sans mention de carte bancaire', /Facture acquittée/.test(fac9) && !/carte bancaire/.test(fac9));
+t('l\'ancien lien de paiement ne marche plus', !!lien9 && sandbox.relancerPaiement({ id: 'RSV-9', cle: lien9 }).error === 'DEJA_PAYE');
 t('confirmée, facture + convention envoyées', !r.accordSeul && R.find(l => l[0] === 'RSV-9')[18] === 'CONFIRME' && !!doc && doc[3].attachments.length === 2);
 
 console.log(ko ? `\n${ko} test(s) en échec` : '\nTout est vert.');
