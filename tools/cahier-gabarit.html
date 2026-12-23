@@ -310,7 +310,7 @@ code{background:var(--pierre);padding:1px 4px;border-radius:4px;overflow-wrap:an
     h += '<section id="c-actions"><h2>Ce que le site déclenche</h2>' + D.parcours.map(function (p) {
       return '<h3>' + esc(p.nom) + '</h3><div class="meta">' + esc(p.page) + '</div><ol>' + p.etapes.map(function (e) { return '<li><strong>' + esc(parId[e[0]].nom) + '</strong> : ' + esc(e[1]) + '</li>'; }).join('') + '</ol>';
     }).join('') + '</section>';
-    h += '<section id="c-auto"><h2>Ce qui tourne tout seul</h2><p class="meta">« À vérifier » : prévu dans le code, installation non contrôlée (Apps Script &gt; Déclencheurs).</p>' +
+    h += '<section id="c-auto"><h2>Ce qui tourne tout seul</h2><p class="meta">Déclencheurs Apps Script constatés le 23/12/2026.</p>' +
       tableau(['Automatisme', 'Quand', 'Où', 'État'], D.automatismes.map(function (a) { return [esc(a[0]), esc(a[1]), esc(a[2]), etat(a[3])]; })) + '</section>';
     h += '<section id="c-proc"><h2>Procédures pas à pas</h2>' + D.procedures.map(function (p) {
       return '<h3>' + esc(p.titre) + '</h3><div class="meta">' + esc(p.quand) + ' — ' + p.outils.map(function (i) { return esc(parId[i].nom); }).join(', ') + '</div><ol>' + p.etapes.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ol>';

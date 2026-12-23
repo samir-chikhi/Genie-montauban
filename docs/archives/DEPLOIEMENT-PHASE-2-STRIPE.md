@@ -14,9 +14,9 @@ automatique de bout en bout.
 Les 4 Payment Links ont un message de page de confirmation personnalisé
 (onglet **« Page de confirmation »** → **« Remplacer le message par défaut par
 un message personnalisé »**) contenant :
-**porte de rue 5522**, **porte intérieure 213741**, horaires, rappel adhésion, tel.
+**porte de rue [code retiré]**, **porte intérieure [code retiré]**, horaires, rappel adhésion, tel.
 
-⚠️ **Le code porte intérieure 213741 expire le 30 décembre 2026.** À changer à
+⚠️ **Le code porte intérieure [code retiré] expire le 30 décembre 2026.** À changer à
 ce moment-là dans les **4** liens (même chemin) — et dans la propriété de script
 `ESCALE_CODE_PORTE_INT` si la solution B a été déployée.
 
@@ -115,5 +115,5 @@ manquante).
   `espaces.html`, l'accueil et `tarifs.html` alignés. Reste `mon-compte.html`
   (page privée membres) qui affiche encore Rousseau à « 10 €/½j » — flux
   distinct, à revoir séparément.
-- **Code porte intérieure** : 213741 jusqu'au 30/12/2026, à changer ensuite
+- **Code porte intérieure** : [code retiré] jusqu'au 30/12/2026, à changer ensuite
   dans les 4 Payment Links (+ `ESCALE_CODE_PORTE_INT` si solution B déployée).
