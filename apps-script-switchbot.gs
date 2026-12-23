@@ -149,12 +149,17 @@ function sbFenetre(row) {
   return [new Date(y, m, d, 0, deb), new Date(y, m, d + nbJours - 1, 0, fin)];
 }
 
+// Paiement Stripe insuffisant (voir stripeWebhook) : le créneau est gardé
+// (statut CONFIRME) mais aucun code ne part tant que paymentState n'est pas PAYE.
+function sbPaiementPartiel(row) { return String(row[26]) === 'PAIEMENT_PARTIEL'; }
+
 // Code personnel d'une réservation (ligne brute de l'onglet Reservations).
 // Idempotent : renvoie le code déjà émis si le créneau n'a pas changé,
 // sinon en crée un nouveau. null si SWITCHBOT_ACTIF n'est pas « oui » ou
 // en cas d'échec.
 function sbCodePourLigne(row, silencieux) {
   if (!sbActif()) return null;
+  if (sbPaiementPartiel(row)) return null;   // solde dû : jamais de code
   var id = String(row[0] || '');
   var fen = sbFenetre(row);
   if (!id || !fen || fen[1].getTime() < Date.now()) return null;
@@ -312,7 +317,8 @@ function rappelsVeille(opts) {
       + '• Date      : ' + formaterDate(r.date) + '\n'
       + '• Horaire   : ' + horaireLisible(r) + '\n'
       + '• Référence : ' + r.id + '\n'
-      + (aRegler ? '\n💳 Votre réservation n\'est pas encore réglée : ' + (lienPaiement(r.id) || 'merci de nous contacter') + '\n' : '')
+      + (sbPaiementPartiel(row) ? '\n💳 Il reste un solde à régler : appelez le ' + CONFIG.TEL + '. Votre code d\'accès vous sera envoyé dès sa réception.\n'
+        : aRegler ? '\n💳 Votre réservation n\'est pas encore réglée : ' + (lienPaiement(r.id) || 'merci de nous contacter') + '\n' : '')
       + acces
       + '\nPour que chacun travaille dans de bonnes conditions :\n'
       + '  – c\'est un lieu de travail partagé : calme et respect des autres ;\n'
@@ -432,7 +438,7 @@ function veilleSwitchBot() {
       var codes = sbLireCodes(), essais = 0;
       for (var i = 1; i < rows.length && essais < SB_VEILLE_MAX; i++) {
         var row = rows[i], id = String(row[0] || '');
-        if (!id || String(row[18]) !== 'CONFIRME' || codes[id]) continue;
+        if (!id || String(row[18]) !== 'CONFIRME' || codes[id] || sbPaiementPartiel(row)) continue;
         var jour = dateISO(row[10]);
         if (jour !== auj && !(jour === demain && heure >= 17)) continue;
         var fen = sbFenetre(row);
