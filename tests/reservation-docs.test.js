@@ -48,7 +48,7 @@ const sandbox = {
   MailApp: { sendEmail: (...a) => mails.push(a), getRemainingDailyQuota: () => 100 },
   Logger: { log() {} },
   Session: { getScriptTimeZone: () => 'Europe/Paris', getActiveUser: () => ({ getEmail: () => 't@example.com' }) },
-  SpreadsheetApp: { openById: () => ss },
+  SpreadsheetApp: { openById: () => ss, flush() {} },
   CalendarApp: { getCalendarById: () => null },
   ContentService: { MimeType: { JSON: 'JSON' }, createTextOutput: t => ({ setMimeType: () => t }) },
   UrlFetchApp: { fetch: () => ({ getResponseCode: () => 404, getContentText: () => '' }) },
@@ -123,22 +123,39 @@ r = sandbox.haWebhook(notif, { whsecret: 'secret-test' });
 t('notification rejouée : aucun nouvel e-mail', r.ignore === 'deja traite' && mails.length === nb);
 t('le numéro de facture ne change pas', sandbox.numeroFacture(feuilles.Reservations, R.indexOf(ligne) + 1) === 'GEN-' + an + '-0001');
 
-console.log('\n--- Admin : confirmation = documents + lien de paiement ---');
+console.log('\n--- Admin : accord avant paiement, documents au paiement ---');
+const client8 = { id: 'RSV-8', date: '2030-07-01', email: 'client@exemple.fr' };
+const ligne8 = () => R.find(l => l[0] === 'RSV-8');
 mails.length = 0;
-sandbox.adminAddResa(resa({ id: 'RSV-8', date: '2030-07-01', email: 'client@exemple.fr', statut: 'pending' }), qui);
+sandbox.adminAddResa(resa({ ...client8, statut: 'pending' }), qui);
 t('en attente : pas de documents', !mails.some(m => m[3] && m[3].attachments));
-r = sandbox.adminUpdateResa(resa({ id: 'RSV-8', date: '2030-07-01', email: 'client@exemple.fr' }), qui);
-doc = mails.find(m => m[3] && m[3].attachments);
-t('confirmation : facture « à régler » + convention', r.success && doc && doc[3].attachments.length === 2 && /à régler/.test(doc[2]));
-const lien = (doc[2].match(/reservation\.html\?payer=RSV-8&k=([0-9a-f]+)/) || [])[1];
+mails.length = 0;
+r = sandbox.adminUpdateResa(resa(client8), qui);
+t('premier « Confirmer » : accord seul, reste en attente', r.accordSeul === true && ligne8()[18] === 'EN_ATTENTE' && ligne8()[26] === 'VALIDE_A_PAYER');
+doc = mails.find(m => m[0] === 'client@exemple.fr');
+t('le client reçoit la demande de paiement, sans document', !!doc && /paiement à effectuer/.test(doc[1]) && !mails.some(m => m[3] && m[3].attachments));
+const lien = ((doc ? doc[2] : '').match(/reservation\.html\?payer=RSV-8&k=([0-9a-f]+)/) || [])[1];
 t('lien de paiement signé, sans adresse e-mail', !!lien && !/client@exemple\.fr/.test(doc[2].split('payer=')[1].split('\n')[0]));
-const nb2 = mails.length;
-sandbox.adminUpdateResa(resa({ id: 'RSV-8', date: '2030-07-01', email: 'client@exemple.fr', objet: 'note interne' }), qui);
-t('modification sans changement de créneau : client non dérangé', mails.length === nb2);
 r = sandbox.relancerPaiement({ id: 'RSV-8', cle: 'fausse-cle' });
 t('lien de paiement : clé invalide refusée', r.error === 'CHAMPS_MANQUANTS');
 r = sandbox.relancerPaiement({ id: 'RSV-8', cle: lien });
 t('lien de paiement : clé valide acceptée (HelloAsso non simulé)', r.error === 'PAIEMENT_INDISPONIBLE');
+mails.length = 0;
+r = sandbox.haWebhook({ eventType: 'Payment', data: { state: 'Authorized', amount: Math.round(ligne8()[15] * 100), paymentReceiptUrl: 'https://recu' },
+  metadata: { resaId: 'RSV-8', type: 'reservation' } }, { whsecret: 'secret-test' });
+doc = mails.find(m => m[0] === 'client@exemple.fr' && m[3] && m[3].attachments);
+t('paiement : confirmée, facture + convention envoyées', ligne8()[18] === 'CONFIRME' && ligne8()[26] === 'PAYE' && !!doc && doc[3].attachments.length === 2);
+const nb2 = mails.length;
+sandbox.adminUpdateResa(resa({ ...client8, objet: 'note interne' }), qui);
+t('modification sans changement de créneau : client non dérangé', mails.length === nb2);
+
+console.log('\n--- Admin : second « Confirmer » = réglé autrement ---');
+sandbox.adminAddResa(resa({ id: 'RSV-9', date: '2030-07-02', email: 'cheque@exemple.fr', statut: 'pending' }), qui);
+sandbox.adminUpdateResa(resa({ id: 'RSV-9', date: '2030-07-02', email: 'cheque@exemple.fr' }), qui);
+mails.length = 0;
+r = sandbox.adminUpdateResa(resa({ id: 'RSV-9', date: '2030-07-02', email: 'cheque@exemple.fr' }), qui);
+doc = mails.find(m => m[0] === 'cheque@exemple.fr');
+t('confirmée, facture + convention envoyées', !r.accordSeul && R.find(l => l[0] === 'RSV-9')[18] === 'CONFIRME' && !!doc && doc[3].attachments.length === 2);
 
 console.log(ko ? `\n${ko} test(s) en échec` : '\nTout est vert.');
 process.exit(ko ? 1 : 0);
