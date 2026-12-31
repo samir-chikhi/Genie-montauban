@@ -15,3 +15,6 @@ Une ligne par modification en ligne. C'est la base du verdict à 90 jours (dép.
 - 07/12/2026 — Fiche Google Business (validé par Samir) : samedi fermé (sur réservation) + description ; lien site avec UTM `utm_source=google&utm_medium=gbp` ; Instagram ajouté ; attribut parking PMR retiré ; services ajoutés avec prix « à partir de » : Montessori 20 €, Freinet 30 €, Gouges 30 €, Bourdelle 45 €, séminaire 650 €, bureau privé 216 €/mois. Modifs en attente d'examen Google (jusqu'à 24 h). Dép. 8. Verdict : mars 2027.
 - 10/12/2026 — Run SEO autonome n° 2 : relevé GSC `seo/gsc/2026-12-10.md`, 21 pages du sitemap en 200, aucune modification (règle des 90 jours).
 - 17/12/2026 — Run SEO autonome n° 3 : relevé GSC `seo/gsc/2026-12-17.md`, 21 pages du sitemap en 200 (title, H1, description, canonical OK), aucune modification (règle des 90 jours).
+| 2026-12-31 | coworking-nomade | — (technique) | JSON-LD : `name` = « L'Escale du Génie » au lieu de « … — coworking à Montauban » (erreur manifeste oubliée le 03/12) ; invisible à l'écran, aucun texte visible changé | 9 | 2027-03-31 |
+
+- 31/12/2026 — Run SEO autonome n° 4 : 21 pages du sitemap en 200 (title, H1, description, canonical OK, aucun doublon), 58 liens et ressources internes sans erreur. **Pas de relevé Search Console** (Chrome non connecté).

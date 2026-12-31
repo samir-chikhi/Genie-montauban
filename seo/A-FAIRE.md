@@ -40,6 +40,7 @@ techniques et aux erreurs manifestes. Pistes pour mars 2027 (données GSC du 03/
 - [ ] Run n°2 (10/12), toujours ouvert au 17/12 : GSC signale 1 « doublon sans canonique choisie » et 13 noindex (9 le 03/12) : à identifier dans GSC (Indexation → Pages → clic sur le motif) au prochain run.
 
 ## Reste — il faut Samir
+- [ ] **Avant le prochain run (jeudi 07/01, rapport mensuel)** : ouvrir Chrome et vérifier que l'extension Claude est connectée (même compte que l'application). Au run du 31/12 elle ne l'était pas : aucun relevé Search Console.
 - [ ] Pour info : `reservation.html` (noindex) a encore le nom « Génie — Tiers-Lieu de Montauban » dans son
       JSON-LD. Je n'y touche pas (page de réservation, hors garde-fous) ; sans effet tant qu'elle reste en noindex.
 - [ ] **Domiciliation** : la page n'est pas créée car aucun prix ni condition n'est publié. Donner :
