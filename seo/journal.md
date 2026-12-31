@@ -18,3 +18,4 @@ Une ligne par modification en ligne. C'est la base du verdict à 90 jours (dép.
 | 2026-12-31 | coworking-nomade | — (technique) | JSON-LD : `name` = « L'Escale du Génie » au lieu de « … — coworking à Montauban » (erreur manifeste oubliée le 03/12) ; invisible à l'écran, aucun texte visible changé | 9 | 2027-03-31 |
 
 - 31/12/2026 — Run SEO autonome n° 4 : 21 pages du sitemap en 200 (title, H1, description, canonical OK, aucun doublon), 58 liens et ressources internes sans erreur. **Pas de relevé Search Console** (Chrome non connecté).
+- 31/12/2026 — Run n° 4, complément (Chrome reconnecté) : relevé GSC `seo/gsc/2026-12-31.md`, indexation OK, aucune page modifiée (règle des 90 jours).

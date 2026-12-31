@@ -37,10 +37,9 @@ techniques et aux erreurs manifestes. Pistes pour mars 2027 (données GSC du 03/
 - « séminaire montauban » (33 affichages, pos. 36,5) : aucune page ; il faut d'abord une offre séminaire réelle.
 - Descriptions > 160 caractères (bureau-prive, salles, notre-histoire : 169 ; cgv : 179) : un peu coupées par Google.
 
-- [ ] Run n°2 (10/12), toujours ouvert au 17/12 : GSC signale 1 « doublon sans canonique choisie » et 13 noindex (9 le 03/12) : à identifier dans GSC (Indexation → Pages → clic sur le motif) au prochain run.
+- [x] Doublon et noindex identifiés le 31/12 (`seo/gsc/2026-12-31.md`) : ancienne adresse http du PDF d’adhésion et 13 pages volontairement masquées. Rien à corriger.
 
 ## Reste — il faut Samir
-- [ ] **Avant le prochain run (jeudi 07/01, rapport mensuel)** : ouvrir Chrome et vérifier que l'extension Claude est connectée (même compte que l'application). Au run du 31/12 elle ne l'était pas : aucun relevé Search Console.
 - [ ] Pour info : `reservation.html` (noindex) a encore le nom « Génie — Tiers-Lieu de Montauban » dans son
       JSON-LD. Je n'y touche pas (page de réservation, hors garde-fous) ; sans effet tant qu'elle reste en noindex.
 - [ ] **Domiciliation** : la page n'est pas créée car aucun prix ni condition n'est publié. Donner :
